@@ -5,16 +5,13 @@ import TestAppWrapper from '@/tests/TestAppWrapper';
 import Splashscreen from './Splashscreen';
 
 describe('Splashscreen screen should render correctly', () => {
-  test('renders the brand while checking the session', () => {
+  test('renders the brand and tagline while checking the session', () => {
     render(<Splashscreen failed={false} onRetry={jest.fn()} />, {
       wrapper: TestAppWrapper,
     });
 
-    expect(screen.getByText('SARA.')).toBeDefined();
-    expect(
-      screen.getByText('Smart Assistant for Responsive Automation'),
-    ).toBeDefined();
-
+    expect(screen.getByLabelText('SARA')).toBeDefined();
+    expect(screen.getByText(/Atur hidupmu,/)).toBeDefined();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

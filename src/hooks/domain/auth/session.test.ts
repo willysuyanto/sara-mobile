@@ -56,6 +56,22 @@ it('does not open a session if secure storage rejects the write', async () => {
   expect(useSession.getState().session.status).toBe('checking');
 });
 
+it('keeps a non-remembered session in memory and clears stored credentials', async () => {
+  await expect(saveSession({ token, user }, false)).resolves.toEqual(user);
+
+  expect(setGenericPassword).not.toHaveBeenCalled();
+  expect(resetGenericPassword).toHaveBeenCalledWith(keychain);
+  expect(useSession.getState().session).toEqual({ status: 'signedIn', user });
+});
+
+it('does not open a non-remembered session if an old token cannot be removed', async () => {
+  jest.mocked(resetGenericPassword).mockResolvedValueOnce(false);
+
+  await expect(saveSession({ token, user }, false)).rejects.toThrow();
+
+  expect(useSession.getState().session.status).toBe('checking');
+});
+
 it('checks a saved token with the backend and restores its profile', async () => {
   const me = jest
     .spyOn(AuthServices, 'me')
@@ -122,4 +138,16 @@ it('keeps the session and its cache if secure sign-out fails', async () => {
 
   expect(clearCache).not.toHaveBeenCalled();
   expect(useSession.getState().session.status).toBe('signedIn');
+});
+
+it('signs out a non-remembered session that has no stored token', async () => {
+  const clearCache = jest.fn();
+  useSession.setState({ session: { status: 'signedIn', user } });
+  jest.mocked(getGenericPassword).mockResolvedValueOnce(false);
+
+  await signOut(clearCache);
+
+  expect(resetGenericPassword).not.toHaveBeenCalled();
+  expect(clearCache).toHaveBeenCalledTimes(1);
+  expect(useSession.getState().session.status).toBe('signedOut');
 });

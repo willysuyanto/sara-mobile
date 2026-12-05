@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import { useAuth } from '@/hooks';
 import { AuthApiError } from '@/hooks/domain/auth/authService';
@@ -8,10 +7,9 @@ import { registerSchema } from '@/hooks/domain/auth/schema';
 import { useZodForm } from '@/hooks/form';
 import { Paths } from '@/navigation/paths';
 import type { RootScreenProps } from '@/navigation/types';
-import { useTheme } from '@/theme';
 
-import { Button, Text } from '@/components/atoms';
-import { FormInput } from '@/components/molecules';
+import { Button, RichText, Text } from '@/components/atoms';
+import { FormCheckbox, FormInput } from '@/components/molecules';
 import { AuthTemplate } from '@/components/templates';
 
 const ACCOUNT_CREATED_EMAIL_FAILED_STATUS = 503;
@@ -27,14 +25,13 @@ const toErrorMessage = (error: unknown, fallback: string) =>
 
 function Register({ navigation }: RootScreenProps<Paths.Register>) {
   const { t } = useTranslation();
-  const { gutters, layout } = useTheme();
   const { useRegister } = useAuth();
   const register = useRegister();
   const [errorMessage, setErrorMessage] = useState<string>();
 
-  const { control, formState, handleSubmit } = useZodForm(registerSchema, {
+  const { control, handleSubmit } = useZodForm(registerSchema, {
     defaultValues: {
-      confirmPassword: '',
+      acceptedTerms: false,
       email: '',
       fullName: '',
       password: '',
@@ -70,27 +67,31 @@ function Register({ navigation }: RootScreenProps<Paths.Register>) {
     });
   });
 
-  const goToLogin = useCallback(() => {
-    navigation.navigate(Paths.Login);
+  const goBack = useCallback(() => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+    navigation.navigate(Paths.Landing);
   }, [navigation]);
 
   return (
     <AuthTemplate
       footer={
-        <Pressable
-          accessibilityRole="button"
-          onPress={goToLogin}
-          style={[layout.row, layout.justifyCenter, gutters.gap_4]}
-          testID="register-login-link"
-        >
-          <Text color="textSecondary" variant="bodySecondary">
-            {t('screen_register.haveAccount')}
-          </Text>
-          <Text color="textAccent" variant="labelSecondary">
-            {t('screen_register.login')}
-          </Text>
-        </Pressable>
+        <Button
+          fullWidth
+          label={t('screen_register.submit')}
+          loading={register.isPending}
+          onPress={() => {
+            void onSubmit();
+          }}
+          shape="pill"
+          size="lg"
+          testID="register-submit"
+          variant="primary"
+        />
       }
+      onBack={goBack}
       subtitle={t('screen_register.subtitle')}
       title={t('screen_register.title')}
     >
@@ -128,41 +129,46 @@ function Register({ navigation }: RootScreenProps<Paths.Register>) {
         testID="register-password"
       />
 
-      <FormInput
-        autoComplete="new-password"
+      <FormCheckbox
+        alignTop
         control={control}
-        helperMessage={t('screen_register.confirmPasswordHelper')}
-        label={t('screen_register.confirmPasswordLabel')}
-        name="confirmPassword"
-        password
-        placeholder={t('screen_register.confirmPasswordPlaceholder')}
-        size="lg"
-        testID="register-confirm-password"
+        label={t('screen_register.termsAccessible')}
+        labelNode={
+          <RichText
+            color="textSupporting"
+            segments={[
+              { text: t('screen_register.termsPrefix') },
+              {
+                color: 'textPrimary',
+                text: t('screen_register.termsConditions'),
+                variant: 'label',
+              },
+              { text: t('screen_register.termsConjunction') },
+              {
+                color: 'textPrimary',
+                text: t('screen_register.termsPrivacy'),
+                variant: 'label',
+              },
+            ]}
+            style={{ flexShrink: 1 }}
+            variant="bodySmall"
+          />
+        }
+        name="acceptedTerms"
+        testID="register-terms"
       />
 
       {errorMessage ? (
         <Text
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
-          color="errorForeground"
+          color="statusDanger"
           testID="register-error"
-          variant="bodySecondary"
+          variant="bodySmall"
         >
           {errorMessage}
         </Text>
       ) : undefined}
-
-      <Button
-        disabled={!formState.isValid}
-        fullWidth
-        label={t('screen_register.submit')}
-        loading={register.isPending}
-        onPress={() => {
-          void onSubmit();
-        }}
-        testID="register-submit"
-        variant="primary"
-      />
     </AuthTemplate>
   );
 }

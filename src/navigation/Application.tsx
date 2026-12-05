@@ -1,6 +1,6 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { restoreSession, useSession } from '@/hooks/domain/auth/session';
@@ -18,17 +18,33 @@ import {
   VerifyEmail,
 } from '@/screens';
 
+const SPLASH_MIN_DURATION = 750;
+
 const Stack = createStackNavigator<RootStackParamList>();
 
 function ApplicationNavigator() {
   const { navigationTheme, variant } = useTheme();
   const session = useSession((state) => state.session);
+  const [splashElapsed, setSplashElapsed] = useState(false);
 
   useEffect(() => {
     void restoreSession();
   }, []);
 
-  if (session.status === 'checking' || session.status === 'restoreError') {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSplashElapsed(true);
+    }, SPLASH_MIN_DURATION);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+
+  if (
+    !splashElapsed ||
+    session.status === 'checking' ||
+    session.status === 'restoreError'
+  ) {
     return (
       <SafeAreaProvider>
         <Splashscreen

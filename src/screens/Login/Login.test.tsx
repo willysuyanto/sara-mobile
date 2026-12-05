@@ -58,6 +58,7 @@ type Mutation = ReturnType<typeof createMutation>;
 
 const mockAuth = (login: Mutation = createMutation()) => {
   jest.mocked(useAuth).mockReturnValue({
+    useForgotPassword: () => createMutation(),
     useLogin: () => login,
     useRegister: () => createMutation(),
     useResendOtp: () => createMutation(),
@@ -65,7 +66,9 @@ const mockAuth = (login: Mutation = createMutation()) => {
   } as unknown as ReturnType<typeof useAuth>);
 };
 
-const createNavigation = () => ({
+const createNavigation = (canGoBack = false) => ({
+  canGoBack: jest.fn(() => canGoBack),
+  goBack: jest.fn(),
   navigate: jest.fn(),
   reset: jest.fn(),
 });
@@ -101,16 +104,16 @@ const fillCredentials = async (
 };
 
 describe('Login screen', () => {
-  it('renders the title, subtitle and fields without remember me', () => {
+  it('renders the Meridian title, fields, remember option and actions', () => {
     mockAuth();
     renderLogin();
 
-    expect(screen.getByText('Selamat datang kembali!')).toBeTruthy();
+    expect(screen.getByText('Lanjutkan ke akun SARA-mu.')).toBeTruthy();
     expect(screen.getByText('Email')).toBeTruthy();
     expect(screen.getByText('Kata sandi')).toBeTruthy();
-    expect(screen.queryByText('Ingat saya')).toBeNull();
+    expect(screen.getByText('Ingat saya')).toBeTruthy();
     expect(screen.getByText('Lupa kata sandi?')).toBeTruthy();
-    expect(screen.getByText('Masuk')).toBeTruthy();
+    expect(screen.getByTestId('login-submit')).toBeTruthy();
   });
 
   it('prefills the email from the route params', () => {
@@ -123,14 +126,21 @@ describe('Login screen', () => {
     );
   });
 
-  it('disables the submit button while the form is invalid', () => {
-    mockAuth();
+  it('keeps the primary submit action available and validates on press', async () => {
+    const login = createMutation();
+    mockAuth(login);
     renderLogin();
 
     expect(screen.getByTestId('login-submit')).toHaveProp(
       'accessibilityState',
-      { busy: false, disabled: true },
+      { busy: false, disabled: false },
     );
+
+    fireEvent.press(screen.getByTestId('login-submit'));
+    await flush();
+
+    expect(login.mutate).not.toHaveBeenCalled();
+    expect(screen.getByText('Masukkan alamat email yang valid.')).toBeTruthy();
   });
 
   it('shows a validation error for an invalid email', async () => {
@@ -153,7 +163,10 @@ describe('Login screen', () => {
 
     await waitFor(() => {
       expect(login.mutate).toHaveBeenCalledWith(
-        { email: 'sara@sara.app', password: ' a ' },
+        {
+          credentials: { email: 'sara@sara.app', password: ' a ' },
+          remember: false,
+        },
         expect.anything(),
       );
     });
@@ -170,12 +183,35 @@ describe('Login screen', () => {
 
     await waitFor(() => {
       expect(login.mutate).toHaveBeenCalledWith(
-        { email: 'sara@sara.app', password: 'password123' },
+        {
+          credentials: { email: 'sara@sara.app', password: 'password123' },
+          remember: false,
+        },
         expect.anything(),
       );
     });
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(navigation.reset).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session only for this run unless remember me is checked', async () => {
+    const login = createMutation();
+    mockAuth(login);
+    renderLogin();
+
+    await fillCredentials();
+    fireEvent.press(screen.getByTestId('login-remember'));
+    fireEvent.press(screen.getByTestId('login-submit'));
+
+    await waitFor(() => {
+      expect(login.mutate).toHaveBeenCalledWith(
+        {
+          credentials: { email: 'sara@sara.app', password: 'password123' },
+          remember: true,
+        },
+        expect.anything(),
+      );
+    });
   });
 
   it('normalizes the email before submitting', async () => {
@@ -188,7 +224,10 @@ describe('Login screen', () => {
 
     await waitFor(() => {
       expect(login.mutate).toHaveBeenCalledWith(
-        { email: 'sara@sara.app', password: 'password123' },
+        {
+          credentials: { email: 'sara@sara.app', password: 'password123' },
+          remember: false,
+        },
         expect.anything(),
       );
     });
@@ -247,16 +286,6 @@ describe('Login screen', () => {
     expect(await screen.findByText('Ups! Terjadi kesalahan.')).toBeTruthy();
   });
 
-  it('navigates to register from the footer link', () => {
-    mockAuth();
-    const navigation = createNavigation();
-    renderLogin(navigation);
-
-    fireEvent.press(screen.getByTestId('login-register-link'));
-
-    expect(navigation.navigate).toHaveBeenCalledWith(Paths.Register);
-  });
-
   it('navigates to forgot password from the link', () => {
     mockAuth();
     const navigation = createNavigation();
@@ -265,5 +294,25 @@ describe('Login screen', () => {
     fireEvent.press(screen.getByTestId('login-forgot-password'));
 
     expect(navigation.navigate).toHaveBeenCalledWith(Paths.ForgotPassword);
+  });
+
+  it('goes back when there is history', () => {
+    mockAuth();
+    const navigation = createNavigation(true);
+    renderLogin(navigation);
+
+    fireEvent.press(screen.getByTestId('auth-back'));
+
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to welcome when login has no history', () => {
+    mockAuth();
+    const navigation = createNavigation(false);
+    renderLogin(navigation);
+
+    fireEvent.press(screen.getByTestId('auth-back'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith(Paths.Landing);
   });
 });

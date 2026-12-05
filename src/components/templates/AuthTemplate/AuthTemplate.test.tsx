@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import TestAppWrapper from '@/tests/TestAppWrapper';
@@ -17,7 +17,7 @@ describe('AuthTemplate', () => {
       { wrapper: TestAppWrapper },
     );
 
-    expect(screen.getByText('SARA.')).toBeTruthy();
+    expect(screen.getByLabelText('SARA')).toBeTruthy();
     expect(screen.getByText(TITLE)).toBeTruthy();
     expect(screen.getByText(SUBTITLE)).toBeTruthy();
   });
@@ -36,6 +36,9 @@ describe('AuthTemplate', () => {
 
     expect(screen.getByText('Form content')).toBeTruthy();
     expect(screen.getByText('Footer')).toBeTruthy();
+    expect(screen.getByTestId('auth-footer')).toHaveStyle({
+      paddingBottom: 32,
+    });
   });
 
   it('renders no footer when none is given', () => {
@@ -47,5 +50,19 @@ describe('AuthTemplate', () => {
     );
 
     expect(screen.queryByText('Footer')).toBeNull();
+  });
+
+  it('renders a back control when the flow can go back', () => {
+    const onBack = jest.fn();
+    render(
+      <AuthTemplate onBack={onBack} subtitle={SUBTITLE} title={TITLE}>
+        <Text>Form content</Text>
+      </AuthTemplate>,
+      { wrapper: TestAppWrapper },
+    );
+
+    fireEvent.press(screen.getByTestId('auth-back'));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

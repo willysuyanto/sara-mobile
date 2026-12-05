@@ -26,14 +26,21 @@ export const useSession = create<{ session: SessionState }>(() => ({
   session: { status: 'checking' },
 }));
 
-export async function saveSession({ token, user }: Session) {
-  const backend = await getApiBaseUrl();
-  const saved = await setGenericPassword(backend, token, {
-    ...keychain,
-    accessible: ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  });
-  if (!saved) {
-    throw new Error('Could not save the session.');
+export async function saveSession({ token, user }: Session, remember = true) {
+  if (remember) {
+    const backend = await getApiBaseUrl();
+    const saved = await setGenericPassword(backend, token, {
+      ...keychain,
+      accessible: ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+    if (!saved) {
+      throw new Error('Could not save the session.');
+    }
+  } else {
+    const existing = await getGenericPassword(keychain);
+    if (existing && !(await resetGenericPassword(keychain))) {
+      throw new Error('Could not clear the previous session.');
+    }
   }
   useSession.setState({ session: { status: 'signedIn', user } });
   return user;
@@ -46,7 +53,8 @@ export async function signOut(clearCache: () => void) {
 }
 
 async function removeToken() {
-  if (!(await resetGenericPassword(keychain))) {
+  const existing = await getGenericPassword(keychain);
+  if (existing && !(await resetGenericPassword(keychain))) {
     throw new Error('Could not remove the session.');
   }
 }

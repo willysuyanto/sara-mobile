@@ -1,4 +1,5 @@
 import type {
+  ForgotPasswordPayload,
   LoginPayload,
   MeUser,
   RegisterPayload,
@@ -115,6 +116,14 @@ async function toAuthApiError(error: unknown) {
 }
 
 export const AuthServices = {
+  forgotPassword: async (payload: ForgotPasswordPayload) => {
+    const body = await request('auth/forgot-password', {
+      json: payload,
+      method: 'post',
+    });
+    return parseResponse(messageResponseSchema, body);
+  },
+
   login: async (payload: LoginPayload): Promise<Session> => {
     const body = await request('auth/login', { json: payload, method: 'post' });
     return parseResponse(loginResponseSchema, body).data;

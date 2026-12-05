@@ -34,9 +34,7 @@ afterEach(() => {
 it('shows Landing without exposing dashboard routes if no session is saved', async () => {
   render(<ApplicationNavigator />, { wrapper: TestAppWrapper });
 
-  expect(
-    await screen.findByRole('button', { name: 'Mulai sekarang' }),
-  ).toBeOnTheScreen();
+  expect(await screen.findByTestId('landing-register')).toBeOnTheScreen();
   expect(screen.queryByRole('tab')).toBeNull();
 });
 
@@ -62,12 +60,13 @@ it('opens the dashboard after sign-in and secure token storage', async () => {
   });
   render(<ApplicationNavigator />, { wrapper: TestAppWrapper });
 
-  fireEvent.press(await screen.findByTestId('landing-cta'));
+  fireEvent.press(await screen.findByTestId('landing-login'));
   fireEvent.changeText(await screen.findByTestId('login-email'), user.email);
   fireEvent.changeText(screen.getByTestId('login-password'), 'Password123');
   await act(async () => {
     await Promise.resolve();
   });
+  fireEvent.press(screen.getByTestId('login-remember'));
   fireEvent.press(screen.getByTestId('login-submit'));
 
   expect(await screen.findByText('Selamat pagi, Jane Doe')).toBeOnTheScreen();

@@ -1,126 +1,87 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { Paths } from '@/navigation/paths';
 import type { RootScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-import {
-  AssetByVariant,
-  Button,
-  IconByVariant,
-  Text,
-} from '@/components/atoms';
+import { AssetByVariant, BrandLogo, Button, Text } from '@/components/atoms';
 import { SafeScreen } from '@/components/templates';
 
-const LOGO_SIZE = 56;
-const LOGO_MARK_SIZE = 28;
-const ILLUSTRATION_WIDTH = 280;
-const ILLUSTRATION_HEIGHT = 220;
-const COPY_PADDING_TOP = 28;
-const SHADOW_OPACITY = 0.07;
+const ILLUSTRATION_HEIGHT = 360;
+const ILLUSTRATION_WIDTH = 390;
+const SPACER_HEIGHT = 22;
 
 function Landing({ navigation }: RootScreenProps<Paths.Landing>) {
   const { t } = useTranslation();
-  const { backgrounds, borders, colors, gutters, layout } = useTheme();
-
-  const handleStart = () => {
-    navigation.navigate(Paths.Login);
-  };
+  const { width } = useWindowDimensions();
+  const { backgrounds, gutters, layout } = useTheme();
+  const illustrationHeight = (width * ILLUSTRATION_HEIGHT) / ILLUSTRATION_WIDTH;
 
   return (
-    <SafeScreen>
-      <ScrollView
-        contentContainerStyle={[layout.itemsCenter, gutters.padding_24]}
-        style={[layout.flex_1, backgrounds.backgroundPrimary]}
-      >
+    <SafeScreen style={backgrounds.backgroundPrimary}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View
           style={[
-            layout.col,
-            layout.itemsCenter,
-            gutters.gap_9,
-            gutters.paddingTop_24,
+            layout.row,
+            gutters.paddingHorizontal_24,
+            gutters.paddingTop_16,
           ]}
         >
-          <View
-            style={[
-              layout.itemsCenter,
-              layout.justifyCenter,
-              borders.rounded_18,
-              {
-                backgroundColor: colors.brandMark,
-                elevation: 3,
-                height: LOGO_SIZE,
-                shadowColor: colors.brandBackground,
-                shadowOffset: { height: 3, width: 0 },
-                shadowOpacity: SHADOW_OPACITY,
-                shadowRadius: 6,
-                width: LOGO_SIZE,
-              },
-            ]}
-          >
-            <IconByVariant
-              height={LOGO_MARK_SIZE}
-              path="logo"
-              stroke={colors.brandForeground}
-              width={LOGO_MARK_SIZE}
-            />
-          </View>
-
-          <Text color="textPrimary" variant="displayBrand">
-            SARA
-            <Text color="primary" variant="displayBrand">
-              .
-            </Text>
-          </Text>
-
-          <Text color="textSecondary" variant="brandCaption">
-            {t('common_appName.long')}
-          </Text>
+          <BrandLogo size="sm" />
         </View>
 
         <AssetByVariant
+          accessible={false}
           path="landing-illustration"
-          resizeMode="contain"
-          style={[
-            borders.rounded_8,
-            gutters.marginTop_16,
-            { height: ILLUSTRATION_HEIGHT, width: ILLUSTRATION_WIDTH },
-          ]}
+          resizeMode="cover"
+          style={{
+            height: illustrationHeight,
+            width: '100%',
+          }}
         />
 
         <View
           style={[
-            layout.fullWidth,
-            layout.itemsCenter,
-            gutters.gap_9,
-            { paddingTop: COPY_PADDING_TOP },
+            layout.flex_1,
+            gutters.paddingHorizontal_28,
+            gutters.paddingTop_24,
+            gutters.paddingBottom_16,
+            gutters.gap_12,
           ]}
         >
-          <Text
-            color="primary"
-            style={[layout.fullWidth, { textAlign: 'center' }]}
-            variant="headingBrand"
-          >
+          <Text accessibilityRole="header" variant="display">
             {t('screen_landing.heading')}
           </Text>
 
-          <Text
-            color="textPrimary"
-            style={[layout.fullWidth, { textAlign: 'center' }]}
-            variant="bodySecondary"
-          >
+          <Text color="textSupporting" variant="body">
             {t('screen_landing.body')}
           </Text>
-        </View>
 
-        <View style={[layout.fullWidth, gutters.marginTop_80]}>
+          <View style={{ flexGrow: 1, minHeight: SPACER_HEIGHT }} />
+
           <Button
             fullWidth
-            label={t('screen_landing.cta')}
-            onPress={handleStart}
-            testID="landing-cta"
+            label={t('screen_landing.register')}
+            onPress={() => {
+              navigation.navigate(Paths.Register);
+            }}
+            shape="pill"
+            size="lg"
+            testID="landing-register"
             variant="primary"
+          />
+
+          <Button
+            fullWidth
+            label={t('screen_landing.login')}
+            onPress={() => {
+              navigation.navigate(Paths.Login);
+            }}
+            shape="pill"
+            size="md"
+            testID="landing-login"
+            variant="secondary"
           />
         </View>
       </ScrollView>

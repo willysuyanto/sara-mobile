@@ -43,25 +43,18 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
   .object({
-    confirmPassword: z.string().optional(),
+    acceptedTerms: z.boolean().refine((accepted) => accepted, {
+      message: 'validation_terms_required',
+    }),
     email,
     fullName,
     password: registrationPassword,
   })
-  .refine(
-    ({ confirmPassword, password }) =>
-      !confirmPassword || confirmPassword === password,
-    {
-      message: 'validation_password_mismatch',
-      path: ['confirmPassword'],
-    },
-  )
-  .transform((values) => {
-    if (values.confirmPassword === '') {
-      delete values.confirmPassword;
-    }
-    return values;
-  });
+  .transform((values) => ({
+    email: values.email,
+    fullName: values.fullName,
+    password: values.password,
+  }));
 
 export const forgotPasswordSchema = z.object({
   email,

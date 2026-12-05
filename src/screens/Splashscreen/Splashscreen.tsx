@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 
-import { Button, IconByVariant, Text } from '@/components/atoms';
+import { AssetByVariant, BrandLogo, Button, Text } from '@/components/atoms';
 
-const LOGO_HEIGHT = 56;
-const MARK_SIZE = 28;
-const TAGLINE_WIDTH = 226;
+const TAGLINE_WIDTH = 342;
+const WAVES_HEIGHT = 250;
 
 function Splashscreen({
   failed,
@@ -16,76 +16,70 @@ function Splashscreen({
   readonly failed: boolean;
   readonly onRetry: () => void;
 }) {
-  const { backgrounds, borders, colors, gutters, layout } = useTheme();
+  const { backgrounds, colors, gutters, layout } = useTheme();
   const { t } = useTranslation();
 
   return (
-    <View
-      style={[
-        layout.flex_1,
-        layout.col,
-        layout.itemsCenter,
-        layout.justifyCenter,
-        gutters.padding_24,
-        backgrounds.brandBackground,
-      ]}
+    <SafeAreaView
+      style={[layout.flex_1, backgrounds.brandBackground]}
+      testID="splash-screen"
     >
       <StatusBar
         backgroundColor={colors.brandBackground}
         barStyle="light-content"
       />
 
-      <View style={[layout.col, layout.itemsCenter, gutters.gap_9]}>
-        <View style={[layout.row, layout.itemsCenter, gutters.gap_9]}>
-          <View
-            style={[
-              layout.itemsCenter,
-              layout.justifyCenter,
-              borders.rounded_18,
-              {
-                backgroundColor: colors.brandForeground,
-                elevation: 3,
-                height: LOGO_HEIGHT,
-                shadowColor: colors.brandBackground,
-                shadowOffset: { height: 3, width: 0 },
-                shadowOpacity: 0.07,
-                shadowRadius: 6,
-                width: LOGO_HEIGHT,
-              },
-            ]}
-          >
-            <IconByVariant
-              height={MARK_SIZE}
-              path="logo"
-              stroke={colors.brandMark}
-              width={MARK_SIZE}
-            />
-          </View>
+      <AssetByVariant
+        accessible={false}
+        path="botanical-waves"
+        resizeMode="cover"
+        style={{
+          bottom: 0,
+          height: WAVES_HEIGHT,
+          left: 0,
+          position: 'absolute',
+          width: '100%',
+        }}
+        variantOverride="dark"
+      />
 
-          <Text color="brandForeground" variant="displayBrand">
-            SARA.
-          </Text>
-        </View>
+      <View
+        style={[
+          layout.flex_1,
+          layout.col,
+          layout.itemsCenter,
+          layout.justifyCenter,
+          gutters.padding_24,
+          gutters.gap_16,
+        ]}
+      >
+        <BrandLogo size="lg" tone="reversed" />
 
         <Text
-          color="brandForeground"
+          color="brandReversed"
           style={{ textAlign: 'center', width: TAGLINE_WIDTH }}
-          variant="brandCaption"
+          variant="body"
         >
-          {t('common_appName.long')}
+          {t('screen_splash.tagline')}
         </Text>
+
         {failed ? (
-          <>
-            <Text accessibilityRole="alert" color="brandForeground">
+          <View style={[layout.itemsCenter, gutters.gap_12]}>
+            <Text accessibilityRole="alert" color="brandReversed">
               {t('common_auth.restoreError')}
             </Text>
-            <Button label={t('common_auth.retry')} onPress={onRetry} />
-          </>
+            <Button
+              label={t('common_auth.retry')}
+              onPress={onRetry}
+              shape="pill"
+              variant="secondary"
+            />
+          </View>
         ) : (
-          <ActivityIndicator color={colors.brandForeground} />
+          <ActivityIndicator color={colors.brandReversed} />
         )}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

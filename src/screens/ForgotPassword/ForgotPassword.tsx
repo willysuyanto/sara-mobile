@@ -1,51 +1,89 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
+import { useAuth } from '@/hooks';
+import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { forgotPasswordSchema } from '@/hooks/domain/auth/schema';
 import { useZodForm } from '@/hooks/form';
 import { Paths } from '@/navigation/paths';
 import type { RootScreenProps } from '@/navigation/types';
-import { useTheme } from '@/theme';
 
 import { Button, Text } from '@/components/atoms';
 import { FormInput } from '@/components/molecules';
 import { AuthTemplate } from '@/components/templates';
 
+const GENERIC_ERROR_MESSAGE = 'common_error';
+
+const toErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof AuthApiError &&
+  error.message &&
+  error.message !== GENERIC_ERROR_MESSAGE
+    ? error.message
+    : fallback;
+
 function ForgotPassword({ navigation }: RootScreenProps<Paths.ForgotPassword>) {
   const { t } = useTranslation();
-  const { gutters, layout } = useTheme();
+  const { useForgotPassword } = useAuth();
+  const forgotPassword = useForgotPassword();
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const [statusMessage, setStatusMessage] = useState<string>();
 
-  const { control, formState, handleSubmit } = useZodForm(
-    forgotPasswordSchema,
-    {
-      defaultValues: { email: '' },
-    },
-  );
+  const { control, handleSubmit } = useZodForm(forgotPasswordSchema, {
+    defaultValues: { email: '' },
+  });
 
-  const onSubmit = handleSubmit(() => undefined);
+  const onSubmit = handleSubmit((values) => {
+    setErrorMessage(undefined);
+    setStatusMessage(undefined);
+    forgotPassword.mutate(values, {
+      onError: (error) => {
+        setErrorMessage(toErrorMessage(error, t(GENERIC_ERROR_MESSAGE)));
+      },
+      onSuccess: (result) => {
+        setStatusMessage(
+          result.message || t('screen_forgot_password.successFallback'),
+        );
+      },
+    });
+  });
 
-  const goToLogin = useCallback(() => {
+  const backToLogin = useCallback(() => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
     navigation.navigate(Paths.Login);
   }, [navigation]);
 
   return (
     <AuthTemplate
       footer={
-        <Pressable
-          accessibilityRole="button"
-          onPress={goToLogin}
-          style={[layout.row, layout.justifyCenter, gutters.gap_4]}
-          testID="forgot-password-login-link"
-        >
-          <Text color="textSecondary" variant="bodySecondary">
-            {t('screen_forgot_password.backToLoginQuestion')}
-          </Text>
-          <Text color="textAccent" variant="labelSecondary">
-            {t('screen_forgot_password.login')}
-          </Text>
-        </Pressable>
+        <>
+          <Button
+            fullWidth
+            label={t('screen_forgot_password.submit')}
+            loading={forgotPassword.isPending}
+            onPress={() => {
+              void onSubmit();
+            }}
+            shape="pill"
+            size="lg"
+            testID="forgot-password-submit"
+            variant="primary"
+          />
+
+          <Button
+            fullWidth
+            label={t('screen_forgot_password.backToLogin')}
+            onPress={backToLogin}
+            shape="pill"
+            size="md"
+            testID="forgot-password-back"
+            variant="tertiary"
+          />
+        </>
       }
+      onBack={backToLogin}
       subtitle={t('screen_forgot_password.subtitle')}
       title={t('screen_forgot_password.title')}
     >
@@ -62,16 +100,32 @@ function ForgotPassword({ navigation }: RootScreenProps<Paths.ForgotPassword>) {
         textContentType="emailAddress"
       />
 
-      <Button
-        disabled={!formState.isValid}
-        fullWidth
-        label={t('screen_forgot_password.submit')}
-        onPress={() => {
-          void onSubmit();
-        }}
-        testID="forgot-password-submit"
-        variant="primary"
-      />
+      <Text color="textSupporting" variant="bodySmall">
+        {t('screen_forgot_password.hint')}
+      </Text>
+
+      {errorMessage ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+          color="statusDanger"
+          testID="forgot-password-error"
+          variant="bodySmall"
+        >
+          {errorMessage}
+        </Text>
+      ) : undefined}
+
+      {statusMessage ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          color="textSupporting"
+          testID="forgot-password-status"
+          variant="bodySmall"
+        >
+          {statusMessage}
+        </Text>
+      ) : undefined}
     </AuthTemplate>
   );
 }

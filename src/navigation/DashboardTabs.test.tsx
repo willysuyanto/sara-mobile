@@ -1,8 +1,13 @@
+import type { UserCredentials } from 'react-native-keychain';
+
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { resetGenericPassword } from 'react-native-keychain';
+import {
+  getGenericPassword,
+  resetGenericPassword,
+} from 'react-native-keychain';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/hooks/domain/auth/session';
@@ -49,13 +54,20 @@ describe('DashboardTabs', () => {
 
     expect(screen.getByText('Beranda')).toBeTruthy();
     expect(screen.getByText('Aktivitas')).toBeTruthy();
-    expect(screen.getByText('SARA')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'SARA' })).toBeTruthy();
     expect(screen.getByText('Riwayat')).toBeTruthy();
     expect(screen.getByText('Pengaturan')).toBeTruthy();
   });
 
   it('opens Settings and ends the saved session after confirmed sign-out', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const credentials: UserCredentials = {
+      password: 'test-token',
+      service: 'sara.session',
+      storage: 'keychain',
+      username: 'https://sara.example.test/api',
+    };
+    jest.mocked(getGenericPassword).mockResolvedValueOnce(credentials);
     renderTabs();
 
     fireEvent.press(screen.getByRole('tab', { name: 'Pengaturan' }));

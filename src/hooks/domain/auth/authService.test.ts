@@ -199,11 +199,11 @@ it('does not leak network errors', async () => {
   expect(String(error)).not.toContain('secret');
 });
 
-it('omits a blank confirmPassword and returns the success message', async () => {
+it('omits form-only consent and returns the success message', async () => {
   mockResponse({ message: 'Check your email', success: true }, CREATED_STATUS);
 
   const payload = registerSchema.parse({
-    confirmPassword: '',
+    acceptedTerms: true,
     email: ' USER@Example.COM ',
     fullName: 'Jane Doe',
     password: 'Passw0rd!',
@@ -223,6 +223,7 @@ it('omits a blank confirmPassword and returns the success message', async () => 
 it('accepts punctuation in names and Unicode passwords with ASCII letters/digits', () => {
   expect(
     registerSchema.parse({
+      acceptedTerms: true,
       email: 'user@example.com',
       fullName: '  Jean-Luc O’Neill 2nd ',
       password: 'Pässwörd1',
@@ -236,6 +237,7 @@ it('accepts punctuation in names and Unicode passwords with ASCII letters/digits
 it('rejects registration passwords without an ASCII letter or digit', () => {
   expect(
     registerSchema.safeParse({
+      acceptedTerms: true,
       email: 'user@example.com',
       fullName: 'Jane Doe',
       password: 'Парольаб',
@@ -243,6 +245,7 @@ it('rejects registration passwords without an ASCII letter or digit', () => {
   ).toBe(false);
   expect(
     registerSchema.safeParse({
+      acceptedTerms: true,
       email: 'user@example.com',
       fullName: 'Jane Doe',
       password: 'Пароль12',
@@ -265,23 +268,45 @@ it('requires a password at sign-in without applying registration rules', () => {
   ).toBe(false);
 });
 
-it('treats only an empty confirmPassword as omitted', () => {
+it('requires consent before registration can be submitted', () => {
   expect(
     registerSchema.safeParse({
-      confirmPassword: '',
-      email: 'user@example.com',
-      fullName: 'Jane Doe',
-      password: 'Passw0rd!',
-    }).success,
-  ).toBe(true);
-  expect(
-    registerSchema.safeParse({
-      confirmPassword: '   ',
+      acceptedTerms: false,
       email: 'user@example.com',
       fullName: 'Jane Doe',
       password: 'Passw0rd!',
     }).success,
   ).toBe(false);
+  expect(
+    registerSchema.safeParse({
+      acceptedTerms: true,
+      email: 'user@example.com',
+      fullName: 'Jane Doe',
+      password: 'Passw0rd!',
+    }).success,
+  ).toBe(true);
+});
+
+it('requests a reset link through the documented endpoint', async () => {
+  mockResponse(
+    {
+      message: 'If this address is registered, a code was sent.',
+      success: true,
+    },
+    OK_STATUS,
+  );
+
+  await expect(
+    AuthServices.forgotPassword({ email: 'user@example.com' }),
+  ).resolves.toEqual({
+    message: 'If this address is registered, a code was sent.',
+    success: true,
+  });
+
+  const request = getRequest();
+  expect(request.url).toBe('https://api.test/auth/forgot-password');
+  expect(request.method).toBe('POST');
+  expect(getRequestBody()).toEqual({ email: 'user@example.com' });
 });
 
 it('requires an exact six digit OTP', () => {

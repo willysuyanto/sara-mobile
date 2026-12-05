@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks';
 import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { Paths } from '@/navigation/paths';
 import type { RootScreenProps } from '@/navigation/types';
+import { semanticColorsLight } from '@/theme/tokens';
 
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
@@ -60,6 +61,7 @@ type Mutation = ReturnType<typeof createMutation>;
 
 const mockAuth = (register: Mutation = createMutation()) => {
   jest.mocked(useAuth).mockReturnValue({
+    useForgotPassword: () => createMutation(),
     useLogin: () => createMutation(),
     useRegister: () => register,
     useResendOtp: () => createMutation(),
@@ -68,6 +70,8 @@ const mockAuth = (register: Mutation = createMutation()) => {
 };
 
 const createNavigation = () => ({
+  canGoBack: jest.fn(() => true),
+  goBack: jest.fn(),
   navigate: jest.fn(),
   reset: jest.fn(),
 });
@@ -94,38 +98,46 @@ const fillValidForm = async (email = 'sara@sara.app') => {
   fireEvent.changeText(screen.getByTestId('register-full-name'), 'Sara');
   fireEvent.changeText(screen.getByTestId('register-email'), email);
   fireEvent.changeText(screen.getByTestId('register-password'), 'password123');
-  fireEvent.changeText(
-    screen.getByTestId('register-confirm-password'),
-    'password123',
-  );
+  fireEvent.press(screen.getByTestId('register-terms'));
   await flush();
 };
 
 describe('Register screen', () => {
-  it('renders the title, subtitle and fields', () => {
+  it('renders the Meridian title, fields, consent and submit action', () => {
     mockAuth();
     renderRegister();
 
-    expect(screen.getByText('Mulai perjalanan produktifmu')).toBeTruthy();
+    expect(screen.getByText('Mulai atur harimu dengan SARA.')).toBeTruthy();
     expect(screen.getByText('Nama lengkap')).toBeTruthy();
     expect(screen.getByText('Email')).toBeTruthy();
     expect(screen.getByText('Kata sandi')).toBeTruthy();
-    expect(screen.getByText('Konfirmasi kata sandi')).toBeTruthy();
-    expect(screen.getByText('Buat akun')).toBeTruthy();
+    expect(screen.getByText('Syarat & Ketentuan')).toBeTruthy();
+    expect(screen.getByText('Kebijakan Privasi SARA.')).toBeTruthy();
+    expect(screen.getByText('Syarat & Ketentuan')).toHaveStyle({
+      color: semanticColorsLight.textPrimary,
+      fontWeight: '600',
+    });
+    expect(
+      screen.getByLabelText(
+        'Saya setuju dengan Syarat & Ketentuan serta Kebijakan Privasi SARA.',
+      ),
+    ).toHaveProp('accessibilityState', { checked: false, disabled: false });
+    expect(screen.getByTestId('register-submit')).toBeTruthy();
   });
 
-  it('disables the submit button while the form is invalid', () => {
+  it('keeps the primary submit action available before validation', () => {
     mockAuth();
     renderRegister();
 
     expect(screen.getByTestId('register-submit')).toHaveProp(
       'accessibilityState',
-      { busy: false, disabled: true },
+      { busy: false, disabled: false },
     );
   });
 
-  it('shows a validation error when the passwords do not match', async () => {
-    mockAuth();
+  it('requires consent before submitting the form', async () => {
+    const register = createMutation();
+    mockAuth(register);
     renderRegister();
 
     fireEvent.changeText(screen.getByTestId('register-full-name'), 'Sara');
@@ -134,13 +146,22 @@ describe('Register screen', () => {
       screen.getByTestId('register-password'),
       'password123',
     );
-    fireEvent.changeText(
-      screen.getByTestId('register-confirm-password'),
-      'password456',
-    );
     await flush();
 
-    expect(screen.getByText('Kata sandi tidak cocok.')).toBeTruthy();
+    expect(screen.getByTestId('register-terms')).toHaveProp(
+      'accessibilityState',
+      { checked: false, disabled: false },
+    );
+
+    fireEvent.press(screen.getByTestId('register-submit'));
+    await flush();
+
+    expect(register.mutate).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        'Setujui Syarat dan Kebijakan Privasi untuk melanjutkan.',
+      ),
+    ).toBeTruthy();
   });
 
   it('blocks an invalid new password without showing the length requirement', async () => {
@@ -152,7 +173,6 @@ describe('Register screen', () => {
     await flush();
 
     expect(screen.getByText('Pilih kata sandi lain.')).toBeOnTheScreen();
-    expect(screen.getByTestId('register-submit')).toBeDisabled();
   });
 
   it('shows a validation error when the full name is invalid', async () => {
@@ -168,7 +188,7 @@ describe('Register screen', () => {
     expect(screen.getByText('Masukkan nama lengkap yang valid.')).toBeTruthy();
   });
 
-  it('submits a valid form and navigates to verify email', async () => {
+  it('submits the design fields and navigates to OTP verification', async () => {
     const navigation = createNavigation();
     const register = createMutation();
     mockAuth(register);
@@ -184,7 +204,6 @@ describe('Register screen', () => {
     });
     expect(register.mutate).toHaveBeenCalledWith(
       {
-        confirmPassword: 'password123',
         email: 'sara@sara.app',
         fullName: 'Sara',
         password: 'password123',
@@ -274,15 +293,5 @@ describe('Register screen', () => {
       await screen.findByText('Periksa data pendaftaran dan coba lagi.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(detail)).toBeNull();
-  });
-
-  it('navigates to login from the footer link', () => {
-    mockAuth();
-    const navigation = createNavigation();
-    renderRegister(navigation);
-
-    fireEvent.press(screen.getByTestId('register-login-link'));
-
-    expect(navigation.navigate).toHaveBeenCalledWith(Paths.Login);
   });
 });

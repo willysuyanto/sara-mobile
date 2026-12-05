@@ -66,6 +66,7 @@ const mockAuth = ({
   verifyEmail?: Mutation;
 } = {}) => {
   jest.mocked(useAuth).mockReturnValue({
+    useForgotPassword: () => createMutation(),
     useLogin: () => createMutation(),
     useRegister: () => createMutation(),
     useResendOtp: () => resendOtp,
@@ -74,6 +75,8 @@ const mockAuth = ({
 };
 
 const createNavigation = () => ({
+  canGoBack: jest.fn(() => true),
+  goBack: jest.fn(),
   navigate: jest.fn(),
   reset: jest.fn(),
 });
@@ -111,17 +114,24 @@ const enterCode = async (code: string) => {
 };
 
 describe('VerifyEmail screen', () => {
-  it('renders the title, email target and actions', () => {
+  it('renders the OTP composition, email pill and actions', () => {
     mockAuth();
     renderVerifyEmail();
 
-    expect(screen.getByText('Verifikasi emailmu')).toBeTruthy();
+    expect(screen.getByText('Verifikasi kode OTP')).toBeTruthy();
     expect(
-      screen.getByText('Periksa sara@sara.app untuk kode 6 digit.'),
+      screen.getByText(
+        'Masukkan kode 6 digit yang telah kami kirim ke email berikut.',
+      ),
     ).toBeTruthy();
-    expect(screen.getByText('Kode verifikasi')).toBeTruthy();
-    expect(screen.getByText('Verifikasi email')).toBeTruthy();
-    expect(screen.getByText('Kirim ulang kode')).toBeTruthy();
+    expect(screen.getByTestId('verify-email-target')).toHaveTextContent(EMAIL);
+    expect(screen.getByText('Belum menerima kode?')).toBeTruthy();
+    expect(screen.getByText('Kirim ulang')).toBeTruthy();
+    expect(screen.getByTestId('verify-email-submit')).toBeTruthy();
+    expect(screen.getByTestId('verify-email-code')).toHaveProp(
+      'accessibilityLabel',
+      'Kode verifikasi',
+    );
   });
 
   it('shows the message passed by the registration flow', () => {
@@ -181,7 +191,7 @@ describe('VerifyEmail screen', () => {
     expect(navigation.reset).not.toHaveBeenCalled();
   });
 
-  it('shows the server message after resending a code', async () => {
+  it('shows the server message and starts the resend cooldown', async () => {
     const resendOtp = createMutation({
       result: {
         message: 'If this address is registered, a code was sent.',
@@ -201,6 +211,11 @@ describe('VerifyEmail screen', () => {
     expect(resendOtp.mutate).toHaveBeenCalledWith(
       { email: EMAIL },
       expect.anything(),
+    );
+    expect(screen.getByText('Kirim ulang (60 detik)')).toBeTruthy();
+    expect(screen.getByTestId('verify-email-resend')).toHaveProp(
+      'accessibilityState',
+      { disabled: true },
     );
   });
 
@@ -239,7 +254,7 @@ describe('VerifyEmail screen', () => {
     );
     expect(screen.getByTestId('verify-email-resend')).toHaveProp(
       'accessibilityState',
-      { busy: false, disabled: true },
+      { disabled: true },
     );
 
     fireEvent.press(screen.getByTestId('verify-email-resend'));
@@ -259,7 +274,7 @@ describe('VerifyEmail screen', () => {
     );
     expect(screen.getByTestId('verify-email-resend')).toHaveProp(
       'accessibilityState',
-      { busy: true, disabled: true },
+      { disabled: true },
     );
 
     fireEvent.press(screen.getByTestId('verify-email-submit'));
