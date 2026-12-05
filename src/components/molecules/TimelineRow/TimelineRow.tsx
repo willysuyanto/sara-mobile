@@ -8,8 +8,8 @@ import type { Colors } from '@/theme/types/colors';
 
 import { Text } from '@/components/atoms';
 
-const MARKER_ICON_SIZE = 15;
-const MARKER_SIZE = 35;
+const MARKER_ICON_SIZE = 20;
+const MARKER_SIZE = 40;
 const TRAILING_ICON_SIZE = 14;
 
 type IconName = ComponentProps<typeof Lucide>['name'];
@@ -27,7 +27,6 @@ type Properties = {
 const styles = StyleSheet.create({
   copy: { minHeight: 67 },
   marker: { height: MARKER_SIZE, width: MARKER_SIZE },
-  timestamp: { fontSize: 9, lineHeight: 13.5 },
 });
 
 function TimelineRow({
@@ -42,7 +41,7 @@ function TimelineRow({
   const { backgrounds, borders, colors, gutters, layout } = useTheme();
 
   return (
-    <View style={[layout.row, gutters.gap_13]}>
+    <View style={[layout.row, gutters.gap_12]}>
       <View style={layout.itemsCenter}>
         <View
           style={[
@@ -83,20 +82,16 @@ function TimelineRow({
         ]}
       >
         <View style={[layout.flex_1, styles.copy]}>
-          <Text
-            color="textSecondary"
-            style={styles.timestamp}
-            variant="captionPrimary"
-          >
+          <Text color="textSecondary" variant="captionPrimary">
             {time}
           </Text>
-          <Text style={gutters.marginTop_8} variant="labelButtonSmall">
+          <Text style={gutters.marginTop_8} variant="heading4">
             {title}
           </Text>
           <Text
             color="textSecondary"
             style={gutters.marginTop_6}
-            variant="brandCaption"
+            variant="bodySmall"
           >
             {detail}
           </Text>

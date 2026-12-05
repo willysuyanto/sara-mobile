@@ -6,8 +6,8 @@ import { useTheme } from '@/theme';
 import { Text } from '@/components/atoms';
 
 const CHEVRON_SIZE = 16;
-const DAY_TILE_HEIGHT = 45;
-const DAY_TILE_WIDTH = 39;
+const DAY_TILE_HEIGHT = 48;
+const DAY_TILE_WIDTH = 40;
 
 type Properties = {
   readonly day: string;
@@ -39,8 +39,8 @@ function UpcomingCard({
         layout.row,
         layout.itemsCenter,
         gutters.gap_12,
-        gutters.padding_13,
-        borders.rounded_13,
+        gutters.padding_16,
+        borders.rounded_16,
         {
           borderColor: colors.borderPrimary,
           borderWidth: borders.w_1.borderWidth,
@@ -68,8 +68,8 @@ function UpcomingCard({
       </View>
 
       <View style={[layout.flex_1, gutters.gap_3]}>
-        <Text variant="labelButtonSmall">{title}</Text>
-        <Text color="textSecondary" variant="captionPrimary">
+        <Text variant="heading4">{title}</Text>
+        <Text color="textSecondary" variant="bodySmall">
           {meta}
         </Text>
       </View>

@@ -10,9 +10,9 @@ import { useTheme } from '@/theme';
 import { Text } from '@/components/atoms';
 
 const BOTTOM_PADDING = 8;
-const ICON_SIZE = 20;
-const SYMBOL_HEIGHT = 32;
-const SYMBOL_WIDTH = 40;
+const ICON_SIZE = 24;
+const SYMBOL_HEIGHT = 28;
+const SYMBOL_WIDTH = 44;
 
 const TAB_ICONS: Partial<Record<string, LucideIconName>> = {
   [Paths.Aktivitas]: 'clipboard-list',
@@ -73,7 +73,12 @@ function BottomNavigation({
             accessibilityState={{ selected: isFocused }}
             key={route.key}
             onPress={handlePress}
-            style={[layout.flex_1, layout.itemsCenter, gutters.gap_6]}
+            style={[
+              layout.flex_1,
+              layout.itemsCenter,
+              gutters.gap_4,
+              { minHeight: 48 },
+            ]}
           >
             <View
               style={[
@@ -100,7 +105,7 @@ function BottomNavigation({
 
             <Text
               color={isFocused ? 'navigationActive' : 'textSecondary'}
-              variant={isFocused ? 'labelActive' : 'captionSmall'}
+              variant="caption"
             >
               {label}
             </Text>

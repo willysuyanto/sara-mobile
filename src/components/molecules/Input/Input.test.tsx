@@ -11,7 +11,7 @@ const PLACEHOLDER = 'Tulis nama activity';
 const HELPER_MESSAGE = 'Beri nama singkat agar mudah ditemukan.';
 const ERROR_MESSAGE = 'Nama activity wajib diisi.';
 
-const MEDIUM_HEIGHT = 44;
+const MEDIUM_HEIGHT = 56;
 const LARGE_HEIGHT = 56;
 
 describe('Input', () => {
@@ -58,7 +58,7 @@ describe('Input', () => {
     });
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveProp(
       'placeholderTextColor',
-      semanticColorsLight.textSecondary,
+      semanticColorsLight.textPlaceholder,
     );
   });
 
@@ -120,7 +120,7 @@ describe('Input', () => {
 
     expect(screen.getByTestId('input-field')).toHaveStyle({
       backgroundColor: semanticColorsLight.surfaceNeutral,
-      borderColor: semanticColorsLight.borderControl,
+      borderColor: semanticColorsLight.borderDisabled,
       borderWidth: 1,
     });
     expect(screen.getByText(LABEL)).toHaveStyle({

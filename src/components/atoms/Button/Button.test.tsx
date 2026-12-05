@@ -9,12 +9,12 @@ import Button from './Button';
 
 const LABEL = 'Lanjutkan';
 
-const SMALL_HEIGHT = 36;
-const SMALL_FONT_SIZE = 12;
-const MEDIUM_HEIGHT = 44;
-const MEDIUM_FONT_SIZE = 14;
-const LARGE_HEIGHT = 52;
-const LARGE_FONT_SIZE = 14;
+const SMALL_HEIGHT = 40;
+const SMALL_FONT_SIZE = 16;
+const MEDIUM_HEIGHT = 48;
+const MEDIUM_FONT_SIZE = 16;
+const LARGE_HEIGHT = 56;
+const LARGE_FONT_SIZE = 16;
 
 describe('Button', () => {
   it('renders its label', () => {
@@ -100,7 +100,10 @@ describe('Button', () => {
 
     expect(screen.getByTestId('button')).toHaveStyle({
       backgroundColor: semanticColorsLight.secondaryBackground,
-      borderColor: semanticColorsLight.borderPrimary,
+      borderColor: semanticColorsLight.borderControl,
+    });
+    expect(screen.getByText(LABEL)).toHaveStyle({
+      color: semanticColorsLight.actionPrimary,
     });
   });
 
@@ -127,7 +130,7 @@ describe('Button', () => {
       wrapper: TestAppWrapper,
     });
 
-    expect(screen.getByTestId('button')).toHaveStyle({ height });
+    expect(screen.getByTestId('button')).toHaveStyle({ minHeight: height });
     expect(screen.getByText(LABEL)).toHaveStyle({ fontSize });
   });
 

@@ -6,6 +6,7 @@ type AllStyle = {} & Record<string, ImageStyle | TextStyle | ViewStyle>;
 
 const generateComponentStyles = ({
   backgrounds,
+  colors,
   fonts,
   layout,
 }: ComponentTheme) => {
@@ -24,6 +25,17 @@ const generateComponentStyles = ({
       height: 250,
       width: 250,
     },
+    elevation1: {
+      boxShadow: [
+        { blurRadius: 12, color: '#10182010', offsetX: 0, offsetY: 4 },
+      ],
+    },
+    elevation2: {
+      boxShadow: [
+        { blurRadius: 28, color: colors.shadow, offsetX: 0, offsetY: 10 },
+      ],
+    },
+    elevation3: {},
   } as const satisfies AllStyle;
 };
 

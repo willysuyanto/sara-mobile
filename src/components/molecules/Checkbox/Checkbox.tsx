@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { PressableProps } from 'react-native';
 
 import { Lucide } from '@react-native-vector-icons/lucide/static';
@@ -9,26 +10,32 @@ import { useTheme } from '@/theme';
 import { Text } from '@/components/atoms';
 
 type Properties = {
+  readonly alignTop?: boolean;
   readonly checked?: boolean;
   readonly defaultChecked?: boolean;
   readonly disabled?: boolean;
+  readonly indeterminate?: boolean;
   readonly label: string;
+  readonly labelNode?: ReactNode;
   readonly onChange?: (checked: boolean) => void;
 } & Omit<
   PressableProps,
   'checked' | 'children' | 'disabled' | 'onPress' | 'style'
 >;
 
-const INDICATOR_SIZE = 20;
-const CHECK_SIZE = 14;
+const INDICATOR_SIZE = 24;
+const CHECK_SIZE = 16;
 const BORDER_WIDTH = 1.5;
 
 function Checkbox({
   accessibilityLabel,
+  alignTop = false,
   checked = undefined,
   defaultChecked = false,
   disabled = false,
+  indeterminate = false,
   label,
+  labelNode = undefined,
   onChange = undefined,
   ...props
 }: Properties) {
@@ -39,7 +46,7 @@ function Checkbox({
   const isChecked = isControlled ? checked : internalChecked;
 
   const handlePress = () => {
-    const next = !isChecked;
+    const next = indeterminate || !isChecked;
 
     if (!isControlled) {
       setInternalChecked(next);
@@ -53,22 +60,36 @@ function Checkbox({
       {...props}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: isChecked, disabled }}
+      accessibilityState={{
+        checked: indeterminate ? 'mixed' : isChecked,
+        disabled,
+      }}
       disabled={disabled}
       onPress={handlePress}
-      style={[gutters.gap_10, { alignItems: 'center', flexDirection: 'row' }]}
+      style={[
+        gutters.gap_12,
+        {
+          alignItems: alignTop ? 'flex-start' : 'center',
+          flexDirection: 'row',
+          minHeight: 44,
+        },
+      ]}
     >
       <View
         style={[
-          borders.rounded_6,
+          borders.rounded_4,
           {
             alignItems: 'center',
-            backgroundColor: isChecked
-              ? colors.buttonPrimaryBackground
-              : colors.surfacePrimary,
-            borderColor: isChecked
-              ? colors.buttonPrimaryBackground
-              : colors.borderControl,
+            backgroundColor: disabled
+              ? colors.bgDisabled
+              : isChecked || indeterminate
+                ? colors.buttonPrimaryBackground
+                : colors.surfacePrimary,
+            borderColor: disabled
+              ? colors.borderDisabled
+              : isChecked || indeterminate
+                ? colors.buttonPrimaryBackground
+                : colors.borderControl,
             borderWidth: BORDER_WIDTH,
             height: INDICATOR_SIZE,
             justifyContent: 'center',
@@ -77,17 +98,20 @@ function Checkbox({
         ]}
         testID="checkbox-indicator"
       >
-        {isChecked ? (
-          <Lucide color={colors.textOnPrimary} name="check" size={CHECK_SIZE} />
+        {isChecked || indeterminate ? (
+          <Lucide
+            color={disabled ? colors.textDisabled : colors.textOnPrimary}
+            name={indeterminate ? 'minus' : 'check'}
+            size={CHECK_SIZE}
+          />
         ) : undefined}
       </View>
 
-      <Text
-        color={disabled ? 'textDisabled' : 'textPrimary'}
-        variant="bodySecondary"
-      >
-        {label}
-      </Text>
+      {labelNode ?? (
+        <Text color={disabled ? 'textDisabled' : 'textPrimary'} variant="label">
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }

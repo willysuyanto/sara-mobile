@@ -26,7 +26,7 @@ describe('Radio', () => {
       disabled: false,
     });
     expect(screen.getByTestId('radio-indicator')).toHaveStyle({
-      borderColor: semanticColorsLight.borderControl,
+      borderColor: semanticColorsLight.borderStrong,
     });
     expect(screen.queryByTestId('radio-dot')).toBeNull();
   });
@@ -78,10 +78,10 @@ describe('Radio', () => {
     render(<Radio label={LABEL} />, { wrapper: TestAppWrapper });
 
     expect(screen.getByTestId('radio-indicator')).toHaveStyle({
-      borderRadius: 100,
-      borderWidth: 1.5,
-      height: 20,
-      width: 20,
+      borderRadius: 1000,
+      borderWidth: 2,
+      height: 24,
+      width: 24,
     });
   });
 });

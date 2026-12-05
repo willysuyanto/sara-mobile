@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
+import { semanticColorsLight } from '@/theme/tokens';
+
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
 import SkeletonLoader from './Skeleton';
@@ -62,7 +64,7 @@ describe('SkeletonLoader', () => {
     //   opacity: 1,
     // });
     expect(skeleton).toHaveStyle({
-      backgroundColor: '#e2e3f0',
+      backgroundColor: semanticColorsLight.skeleton,
       borderRadius: 4,
       height: 50,
       width: 100,

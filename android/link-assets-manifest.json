@@ -2,12 +2,36 @@
   "migIndex": 1,
   "data": [
     {
-      "path": "src/theme/assets/fonts/Inter-Italic.ttf",
-      "sha1": "81cca19cd01dbcfea3826e02cc1491ff7423c2b1"
+      "path": "src/theme/assets/fonts/SairaMedium_italic.ttf",
+      "sha1": "deae1c240d86e1cd6fac38458a2626449edb4a58"
     },
     {
-      "path": "src/theme/assets/fonts/Inter.ttf",
-      "sha1": "ee5c2e22ffeddefc433c9aa4c76779bb73a5c682"
+      "path": "src/theme/assets/fonts/SairaMedium.ttf",
+      "sha1": "9396d8c331ba2ddd05c7e18aa46c69aa55ed43a7"
+    },
+    {
+      "path": "src/theme/assets/fonts/SairaSemiBold_italic.ttf",
+      "sha1": "19b330227f52ebf0693b4a02eaf09b04405e4c11"
+    },
+    {
+      "path": "src/theme/assets/fonts/SairaSemiBold.ttf",
+      "sha1": "3e1932d29b4c07b066dc91b2a7b2012daeb0422c"
+    },
+    {
+      "path": "src/theme/assets/fonts/SourceSans3Regular_italic.ttf",
+      "sha1": "754e9253e7d5b9e19a87df9e6f241d3cf80d3652"
+    },
+    {
+      "path": "src/theme/assets/fonts/SourceSans3Regular.ttf",
+      "sha1": "00db0a23ee65ac99351070ed9a5c6cec38072bf9"
+    },
+    {
+      "path": "src/theme/assets/fonts/SourceSans3SemiBold_italic.ttf",
+      "sha1": "08585e95000909b9c2c796ebe0c0abda8aff8bda"
+    },
+    {
+      "path": "src/theme/assets/fonts/SourceSans3SemiBold.ttf",
+      "sha1": "1499259ddad961356e6acb36c1912cd574a294b1"
     }
   ]
 }

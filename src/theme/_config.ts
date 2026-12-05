@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme } from '@react-navigation/native';
 
 import {
-  primitiveColors,
+  legacyRadius,
+  legacySpacing,
   radius,
   semanticColorsDark,
   semanticColorsLight,
@@ -14,25 +15,22 @@ export const enum Variant {
 }
 
 const colorsLight = {
-  ...primitiveColors,
   ...semanticColorsLight,
-  skeleton: primitiveColors.neutral200,
 } as const;
 
 const colorsDark = {
   ...semanticColorsDark,
-  skeleton: primitiveColors.neutral800,
 } as const;
 
-const fontSizes = [12, 16, 24, 32, 40, 80] as const;
+const fontSizes = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 80] as const;
 
-const gutters = [...spacing, 32, 40, 80] as const;
+const gutters = [...spacing, ...legacySpacing] as const;
 
 export const config = {
   backgrounds: colorsLight,
   borders: {
     colors: colorsLight,
-    radius,
+    radius: [...radius, ...legacyRadius],
     widths: [1, 2],
   },
   colors: colorsLight,
@@ -43,8 +41,12 @@ export const config = {
   gutters,
   navigationColors: {
     ...DefaultTheme.colors,
-    background: colorsLight.surfaceNeutral,
-    card: colorsLight.surfaceNeutral,
+    background: colorsLight.bgCanvas,
+    border: colorsLight.borderSubtle,
+    card: colorsLight.bgSurface,
+    notification: colorsLight.statusDanger,
+    primary: colorsLight.actionPrimary,
+    text: colorsLight.textPrimary,
   },
   variants: {
     dark: {
@@ -58,8 +60,12 @@ export const config = {
       },
       navigationColors: {
         ...DarkTheme.colors,
-        background: colorsDark.backgroundSecondary,
-        card: colorsDark.backgroundSecondary,
+        background: colorsDark.bgCanvas,
+        border: colorsDark.borderSubtle,
+        card: colorsDark.bgSurface,
+        notification: colorsDark.statusDanger,
+        primary: colorsDark.actionPrimary,
+        text: colorsDark.textPrimary,
       },
     },
   },

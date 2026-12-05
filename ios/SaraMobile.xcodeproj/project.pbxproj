@@ -7,15 +7,29 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0BE2DDF9E29C42FEA3741692 /* Inter-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9EA5F08F9C3E4CC08FB03543 /* Inter-Italic.ttf */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		578F214158C11CCEDB236C98 /* Pods_SaraMobile.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 52FDDC0F397A598F348C83B0 /* Pods_SaraMobile.framework */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		AE4D8762CAAA95B3FBBAEBD6 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = E902DC4382BF03FC3B80F941 /* FirebaseCore */; };
-		C494893B32494CD68A038B2D /* Inter.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38165DCBC4E5417FBABEF211 /* Inter.ttf */; };
 		F571B3882BD7A3F80014213C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F571B3872BD7A3F80014213C /* PrivacyInfo.xcprivacy */; };
 		F5DC7AB12D9D8A92004DB744 /* AppDelegade.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5DC7AB02D9D8A92004DB744 /* AppDelegade.swift */; };
 		F5DC7AB52D9D8AA9004DB744 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = F5DC7AB42D9D8AA9004DB744 /* GoogleService-Info.plist */; };
+		FA2C3B33EAD040F4A3F693E7 /* SairaMedium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9CEDFACDF22342FE819F6CED /* SairaMedium.ttf */; };
+		76BB284C0F2C4ADEB5108B48 /* SairaMedium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9CEDFACDF22342FE819F6CED /* SairaMedium.ttf */; };
+		861BD76F3C2F4F99B178F356 /* SairaMedium_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 00AAE64107AD4442B97F2AEB /* SairaMedium_italic.ttf */; };
+		8F90E88AC8934BE69830B7A2 /* SairaMedium_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 00AAE64107AD4442B97F2AEB /* SairaMedium_italic.ttf */; };
+		7609DFEE231E4265AD16A0B5 /* SairaSemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C8EB6C8258F342B78B2C597C /* SairaSemiBold.ttf */; };
+		4E3ED45358084435B7F4AB1A /* SairaSemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C8EB6C8258F342B78B2C597C /* SairaSemiBold.ttf */; };
+		6CA07384ABE842B1848E6C0C /* SairaSemiBold_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 89EA753A650B4E16B07197CD /* SairaSemiBold_italic.ttf */; };
+		3D1D0DDA861F4D21B8FC1831 /* SairaSemiBold_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 89EA753A650B4E16B07197CD /* SairaSemiBold_italic.ttf */; };
+		F942D4BCA98F4718B45B6E5F /* SourceSans3Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F2BA30DE8C9848308D07E4DF /* SourceSans3Regular.ttf */; };
+		1F22745A0DB2463D89B347BA /* SourceSans3Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F2BA30DE8C9848308D07E4DF /* SourceSans3Regular.ttf */; };
+		C94EAED1A6E74FC1AAF2F716 /* SourceSans3Regular_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F4F2858629A849FD89DAE1F6 /* SourceSans3Regular_italic.ttf */; };
+		2334B0D96E4B42269913C44E /* SourceSans3Regular_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F4F2858629A849FD89DAE1F6 /* SourceSans3Regular_italic.ttf */; };
+		A813C49C998A47A1809C046F /* SourceSans3SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 808EE6E5A24343589E7E6955 /* SourceSans3SemiBold.ttf */; };
+		82C5EE4BE5614A98ABEE94AE /* SourceSans3SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 808EE6E5A24343589E7E6955 /* SourceSans3SemiBold.ttf */; };
+		A3A9EB65DF9349FEA09B0183 /* SourceSans3SemiBold_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 35B991490E594EF18554D672 /* SourceSans3SemiBold_italic.ttf */; };
+		B98DEB40EA854C41A228DEB6 /* SourceSans3SemiBold_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 35B991490E594EF18554D672 /* SourceSans3SemiBold_italic.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,16 +49,22 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = SaraMobile/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = SaraMobile/Info.plist; sourceTree = "<group>"; };
 		34625E75AEE813A48E176AF9 /* Pods-SaraMobile.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SaraMobile.debug.xcconfig"; path = "Target Support Files/Pods-SaraMobile/Pods-SaraMobile.debug.xcconfig"; sourceTree = "<group>"; };
-		38165DCBC4E5417FBABEF211 /* Inter.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = Inter.ttf; path = ../src/theme/assets/fonts/Inter.ttf; sourceTree = "<group>"; };
 		52FDDC0F397A598F348C83B0 /* Pods_SaraMobile.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SaraMobile.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = SaraMobile/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		9EA5F08F9C3E4CC08FB03543 /* Inter-Italic.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-Italic.ttf"; path = "../src/theme/assets/fonts/Inter-Italic.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F571B3872BD7A3F80014213C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F5DC7AB02D9D8A92004DB744 /* AppDelegade.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegade.swift; sourceTree = "<group>"; };
 		F5DC7AB22D9D8AA1004DB744 /* SaraMobile-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SaraMobile-Bridging-Header.h"; sourceTree = "<group>"; };
 		F5DC7AB32D9D8AA9004DB744 /* SaraMobile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SaraMobile.entitlements; sourceTree = "<group>"; };
 		F5DC7AB42D9D8AA9004DB744 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		9CEDFACDF22342FE819F6CED /* SairaMedium.ttf */ = {isa = PBXFileReference; name = "SairaMedium.ttf"; path = "../src/theme/assets/fonts/SairaMedium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		00AAE64107AD4442B97F2AEB /* SairaMedium_italic.ttf */ = {isa = PBXFileReference; name = "SairaMedium_italic.ttf"; path = "../src/theme/assets/fonts/SairaMedium_italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		C8EB6C8258F342B78B2C597C /* SairaSemiBold.ttf */ = {isa = PBXFileReference; name = "SairaSemiBold.ttf"; path = "../src/theme/assets/fonts/SairaSemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		89EA753A650B4E16B07197CD /* SairaSemiBold_italic.ttf */ = {isa = PBXFileReference; name = "SairaSemiBold_italic.ttf"; path = "../src/theme/assets/fonts/SairaSemiBold_italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		F2BA30DE8C9848308D07E4DF /* SourceSans3Regular.ttf */ = {isa = PBXFileReference; name = "SourceSans3Regular.ttf"; path = "../src/theme/assets/fonts/SourceSans3Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		F4F2858629A849FD89DAE1F6 /* SourceSans3Regular_italic.ttf */ = {isa = PBXFileReference; name = "SourceSans3Regular_italic.ttf"; path = "../src/theme/assets/fonts/SourceSans3Regular_italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		808EE6E5A24343589E7E6955 /* SourceSans3SemiBold.ttf */ = {isa = PBXFileReference; name = "SourceSans3SemiBold.ttf"; path = "../src/theme/assets/fonts/SourceSans3SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		35B991490E594EF18554D672 /* SourceSans3SemiBold_italic.ttf */ = {isa = PBXFileReference; name = "SourceSans3SemiBold_italic.ttf"; path = "../src/theme/assets/fonts/SourceSans3SemiBold_italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,8 +114,14 @@
 		61D2EC42E0E149FEBC039F69 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				38165DCBC4E5417FBABEF211 /* Inter.ttf */,
-				9EA5F08F9C3E4CC08FB03543 /* Inter-Italic.ttf */,
+				9CEDFACDF22342FE819F6CED /* SairaMedium.ttf */,
+				00AAE64107AD4442B97F2AEB /* SairaMedium_italic.ttf */,
+				C8EB6C8258F342B78B2C597C /* SairaSemiBold.ttf */,
+				89EA753A650B4E16B07197CD /* SairaSemiBold_italic.ttf */,
+				F2BA30DE8C9848308D07E4DF /* SourceSans3Regular.ttf */,
+				F4F2858629A849FD89DAE1F6 /* SourceSans3Regular_italic.ttf */,
+				808EE6E5A24343589E7E6955 /* SourceSans3SemiBold.ttf */,
+				35B991490E594EF18554D672 /* SourceSans3SemiBold_italic.ttf */,
 			);
 			name = Resources;
 			path = "";
@@ -234,6 +260,14 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				76BB284C0F2C4ADEB5108B48 /* SairaMedium.ttf in Resources */,
+				8F90E88AC8934BE69830B7A2 /* SairaMedium_italic.ttf in Resources */,
+				4E3ED45358084435B7F4AB1A /* SairaSemiBold.ttf in Resources */,
+				3D1D0DDA861F4D21B8FC1831 /* SairaSemiBold_italic.ttf in Resources */,
+				1F22745A0DB2463D89B347BA /* SourceSans3Regular.ttf in Resources */,
+				2334B0D96E4B42269913C44E /* SourceSans3Regular_italic.ttf in Resources */,
+				82C5EE4BE5614A98ABEE94AE /* SourceSans3SemiBold.ttf in Resources */,
+				B98DEB40EA854C41A228DEB6 /* SourceSans3SemiBold_italic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -245,8 +279,14 @@
 				F571B3882BD7A3F80014213C /* PrivacyInfo.xcprivacy in Resources */,
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
-				C494893B32494CD68A038B2D /* Inter.ttf in Resources */,
-				0BE2DDF9E29C42FEA3741692 /* Inter-Italic.ttf in Resources */,
+				FA2C3B33EAD040F4A3F693E7 /* SairaMedium.ttf in Resources */,
+				861BD76F3C2F4F99B178F356 /* SairaMedium_italic.ttf in Resources */,
+				7609DFEE231E4265AD16A0B5 /* SairaSemiBold.ttf in Resources */,
+				6CA07384ABE842B1848E6C0C /* SairaSemiBold_italic.ttf in Resources */,
+				F942D4BCA98F4718B45B6E5F /* SourceSans3Regular.ttf in Resources */,
+				C94EAED1A6E74FC1AAF2F716 /* SourceSans3Regular_italic.ttf in Resources */,
+				A813C49C998A47A1809C046F /* SourceSans3SemiBold.ttf in Resources */,
+				A3A9EB65DF9349FEA09B0183 /* SourceSans3SemiBold_italic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

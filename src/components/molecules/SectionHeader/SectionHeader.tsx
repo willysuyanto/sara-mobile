@@ -31,7 +31,9 @@ function SectionHeader({
   return (
     <View style={[layout.row, layout.itemsCenter, layout.justifyBetween]}>
       <View style={[layout.row, layout.itemsCenter, gutters.gap_5]}>
-        <Text variant="headingTertiary">{title}</Text>
+        <Text accessibilityRole="header" variant="heading4">
+          {title}
+        </Text>
 
         {count === undefined ? undefined : (
           <View
@@ -56,9 +58,14 @@ function SectionHeader({
           accessibilityRole="button"
           disabled={onActionPress === undefined}
           onPress={onActionPress}
-          style={[layout.row, layout.itemsCenter, gutters.gap_3]}
+          style={[
+            layout.row,
+            layout.itemsCenter,
+            gutters.gap_4,
+            { minHeight: 44 },
+          ]}
         >
-          <Text color="primary" variant="captionPrimary">
+          <Text color="primary" variant="label">
             {actionLabel}
           </Text>
           <Lucide

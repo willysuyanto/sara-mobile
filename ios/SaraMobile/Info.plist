@@ -63,9 +63,15 @@
 	<false/>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Inter.ttf</string>
-		<string>Inter-Italic.ttf</string>
 		<string>Lucide.ttf</string>
+		<string>SairaMedium.ttf</string>
+		<string>SairaMedium_italic.ttf</string>
+		<string>SairaSemiBold.ttf</string>
+		<string>SairaSemiBold_italic.ttf</string>
+		<string>SourceSans3Regular.ttf</string>
+		<string>SourceSans3Regular_italic.ttf</string>
+		<string>SourceSans3SemiBold.ttf</string>
+		<string>SourceSans3SemiBold_italic.ttf</string>
 	</array>
 </dict>
 </plist>

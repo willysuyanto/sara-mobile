@@ -112,10 +112,10 @@ describe('Checkbox', () => {
     render(<Checkbox label={LABEL} />, { wrapper: TestAppWrapper });
 
     expect(screen.getByTestId('checkbox-indicator')).toHaveStyle({
-      borderRadius: 6,
+      borderRadius: 4,
       borderWidth: 1.5,
-      height: 20,
-      width: 20,
+      height: 24,
+      width: 24,
     });
   });
 });

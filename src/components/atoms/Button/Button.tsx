@@ -1,21 +1,16 @@
 import type { ReactNode } from 'react';
-import type { PressableProps, ViewStyle } from 'react-native';
+import type { PressableProps } from 'react-native';
 
 import { ActivityIndicator, Pressable } from 'react-native';
 
 import { useTheme } from '@/theme';
-import type { Colors } from '@/theme/types/colors';
+import { type ActionTone, getActionPalette } from '@/theme/actions';
+import { sizes } from '@/theme/tokens';
 
 import Text from '@/components/atoms/Text/Text';
 
 export type ButtonSize = 'lg' | 'md' | 'sm';
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary';
-
-type Palette = {
-  readonly backgroundColor: string;
-  readonly borderColor: string;
-  readonly contentColor: string;
-};
+export type ButtonVariant = Exclude<ActionTone, 'soft'>;
 
 type Properties = {
   readonly disabled?: boolean;
@@ -23,70 +18,16 @@ type Properties = {
   readonly label: string;
   readonly leadingIcon?: ReactNode;
   readonly loading?: boolean;
+  readonly shape?: 'pill' | 'rounded';
   readonly size?: ButtonSize;
   readonly trailingIcon?: ReactNode;
   readonly variant?: ButtonVariant;
 } & Omit<PressableProps, 'children' | 'disabled' | 'style'>;
 
-const HEIGHT_SM = 36;
-const HEIGHT_MD = 44;
-const HEIGHT_LG = 52;
-const SHADOW_OPACITY = 0.07;
-const SHADOW_RADIUS = 6;
-const SHADOW_OFFSET_Y = 3;
-const ELEVATION = 3;
-const PRESSED_OPACITY = 0.85;
-
-const HEIGHTS: Record<ButtonSize, number> = {
-  lg: HEIGHT_LG,
-  md: HEIGHT_MD,
-  sm: HEIGHT_SM,
-};
-
-const LABEL_VARIANTS = {
-  lg: 'labelButton',
-  md: 'labelButton',
-  sm: 'labelButtonSmall',
-} as const;
-
-const resolvePalette = (
-  colors: Colors,
-  variant: ButtonVariant,
-  disabled: boolean,
-): Palette => {
-  if (disabled) {
-    return {
-      backgroundColor:
-        variant === 'tertiary' ? 'transparent' : colors.surfaceNeutral,
-      borderColor:
-        variant === 'tertiary' ? 'transparent' : colors.borderPrimary,
-      contentColor: colors.textDisabled,
-    };
-  }
-
-  switch (variant) {
-    case 'secondary': {
-      return {
-        backgroundColor: colors.secondaryBackground,
-        borderColor: colors.borderPrimary,
-        contentColor: colors.textAccent,
-      };
-    }
-    case 'tertiary': {
-      return {
-        backgroundColor: 'transparent',
-        borderColor: 'transparent',
-        contentColor: colors.textAccent,
-      };
-    }
-    default: {
-      return {
-        backgroundColor: colors.buttonPrimaryBackground,
-        borderColor: colors.buttonPrimaryBackground,
-        contentColor: colors.textOnPrimary,
-      };
-    }
-  }
+const HEIGHTS = {
+  lg: sizes.controlLarge,
+  md: sizes.controlMedium,
+  sm: sizes.controlSmall,
 };
 
 function Button({
@@ -96,36 +37,28 @@ function Button({
   label,
   leadingIcon = undefined,
   loading = false,
+  shape = 'rounded',
   size = 'md',
   trailingIcon = undefined,
   variant = 'primary',
   ...props
 }: Properties) {
   const { borders, colors, gutters, layout } = useTheme();
-
-  const palette = resolvePalette(colors, variant, disabled);
-
-  const baseStyle: ViewStyle = {
-    ...layout.row,
-    ...layout.itemsCenter,
-    ...layout.justifyCenter,
-    ...borders.rounded_10,
-    backgroundColor: palette.backgroundColor,
-    borderColor: palette.borderColor,
-    borderWidth: borders.w_1.borderWidth,
-    gap: gutters.gap_8.gap,
-    height: HEIGHTS[size],
-    paddingHorizontal: gutters.paddingHorizontal_15.paddingHorizontal,
-    ...(fullWidth ? { width: '100%' } : {}),
-    ...(variant === 'primary' && !disabled
-      ? {
-          elevation: ELEVATION,
-          shadowColor: colors.buttonPrimaryBackground,
-          shadowOffset: { height: SHADOW_OFFSET_Y, width: 0 },
-          shadowOpacity: SHADOW_OPACITY,
-          shadowRadius: SHADOW_RADIUS,
-        }
-      : {}),
+  const palette = (pressed: boolean) => {
+    const resolved = getActionPalette(
+      colors,
+      variant,
+      disabled,
+      pressed && !loading,
+    );
+    if (variant !== 'secondary' || disabled) {
+      return resolved;
+    }
+    return {
+      ...resolved,
+      borderColor: colors.borderControl,
+      color: colors.actionPrimary,
+    };
   };
 
   return (
@@ -135,24 +68,42 @@ function Button({
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: disabled || loading }}
       disabled={disabled || loading}
-      style={(state) => [
-        baseStyle,
-        state.pressed && !disabled && !loading
-          ? { opacity: PRESSED_OPACITY }
-          : undefined,
+      hitSlop={props.hitSlop ?? (size === 'sm' ? 2 : 0)}
+      style={({ pressed }) => [
+        layout.row,
+        layout.itemsCenter,
+        layout.justifyCenter,
+        gutters.gap_8,
+        size === 'lg'
+          ? gutters.paddingHorizontal_24
+          : gutters.paddingHorizontal_20,
+        shape === 'pill' ? borders.rounded_1000 : borders.rounded_12,
+        {
+          backgroundColor: palette(pressed).backgroundColor,
+          borderColor: palette(pressed).borderColor,
+          borderWidth: 1,
+          minHeight: HEIGHTS[size],
+        },
+        fullWidth && layout.fullWidth,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={palette.contentColor} />
-      ) : (
-        <>
-          {leadingIcon}
-          <Text color={palette.contentColor} variant={LABEL_VARIANTS[size]}>
-            {label}
-          </Text>
-          {trailingIcon}
-        </>
-      )}
+      {({ pressed }) =>
+        loading ? (
+          <ActivityIndicator color={palette(pressed).color} />
+        ) : (
+          <>
+            {leadingIcon}
+            <Text
+              color={palette(pressed).color}
+              style={{ flexShrink: 1, textAlign: 'center' }}
+              variant="button"
+            >
+              {label}
+            </Text>
+            {trailingIcon}
+          </>
+        )
+      }
     </Pressable>
   );
 }

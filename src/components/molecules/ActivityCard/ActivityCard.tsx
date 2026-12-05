@@ -9,13 +9,11 @@ import { Text } from '@/components/atoms';
 const BELL_ICON_SIZE = 13;
 const CHEVRON_SIZE = 16;
 const CHECK_SIZE = 12;
-const CHECK_BOX_SIZE = 20;
+const CHECK_BOX_SIZE = 24;
 const CHIP_DOT_SIZE = 3;
 const CHIP_PADDING_HORIZONTAL = 6;
 const CHIP_PADDING_VERTICAL = 3;
 const SPACIOUS_MIN_HEIGHT = 111;
-const SPACIOUS_TITLE_LINE_HEIGHT = 20;
-const SPACIOUS_TITLE_SIZE = 13;
 
 type Properties = {
   readonly done?: boolean;
@@ -55,8 +53,8 @@ function ActivityCard({
         layout.row,
         gutters.gap_12,
         gutters.paddingVertical_16,
-        spacious ? gutters.paddingHorizontal_14 : gutters.paddingHorizontal_16,
-        borders.rounded_13,
+        gutters.paddingHorizontal_16,
+        borders.rounded_16,
         spacious && { minHeight: SPACIOUS_MIN_HEIGHT },
         {
           backgroundColor: done ? colors.surfaceNeutral : colors.surfacePrimary,
@@ -69,7 +67,7 @@ function ActivityCard({
         style={[
           layout.itemsCenter,
           layout.justifyCenter,
-          borders.rounded_6,
+          borders.rounded_8,
           spacious && gutters.marginTop_1,
           {
             backgroundColor: done
@@ -94,14 +92,8 @@ function ActivityCard({
       <View style={[layout.flex_1, !spacious && gutters.gap_5]}>
         <Text
           color={titleColor}
-          style={[
-            done && { textDecorationLine: 'line-through' },
-            spacious && {
-              fontSize: SPACIOUS_TITLE_SIZE,
-              lineHeight: SPACIOUS_TITLE_LINE_HEIGHT,
-            },
-          ]}
-          variant="labelButtonSmall"
+          style={[done && { textDecorationLine: 'line-through' }]}
+          variant={done ? 'completedItem' : 'heading4'}
         >
           {title}
         </Text>
@@ -115,10 +107,7 @@ function ActivityCard({
           ]}
         >
           <Lucide color={metaColor} name="clock" size={BELL_ICON_SIZE} />
-          <Text
-            color={metaColor}
-            variant={spacious ? 'brandCaption' : 'captionPrimary'}
-          >
+          <Text color={metaColor} variant="bodySmall">
             {time}
           </Text>
           {reminded ? (

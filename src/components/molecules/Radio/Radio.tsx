@@ -20,9 +20,9 @@ type Properties = {
   'children' | 'disabled' | 'onPress' | 'selected' | 'style'
 >;
 
-const INDICATOR_SIZE = 20;
-const DOT_SIZE = 10;
-const BORDER_WIDTH = 1.5;
+const INDICATOR_SIZE = 24;
+const DOT_SIZE = 12;
+const BORDER_WIDTH = 2;
 
 function Radio({
   accessibilityLabel,
@@ -56,17 +56,24 @@ function Radio({
       accessibilityState={{ checked: isSelected, disabled: isDisabled }}
       disabled={isDisabled}
       onPress={handlePress}
-      style={[gutters.gap_10, { alignItems: 'center', flexDirection: 'row' }]}
+      style={[
+        gutters.gap_12,
+        { alignItems: 'center', flexDirection: 'row', minHeight: 44 },
+      ]}
     >
       <View
         style={[
-          borders.rounded_100,
+          borders.rounded_1000,
           {
             alignItems: 'center',
-            backgroundColor: colors.surfacePrimary,
-            borderColor: isSelected
-              ? colors.buttonPrimaryBackground
-              : colors.borderControl,
+            backgroundColor: isDisabled
+              ? colors.bgDisabled
+              : colors.surfacePrimary,
+            borderColor: isDisabled
+              ? colors.borderDisabled
+              : isSelected
+                ? colors.buttonPrimaryBackground
+                : colors.borderStrong,
             borderWidth: BORDER_WIDTH,
             height: INDICATOR_SIZE,
             justifyContent: 'center',
@@ -78,9 +85,11 @@ function Radio({
         {isSelected ? (
           <View
             style={[
-              borders.rounded_100,
+              borders.rounded_1000,
               {
-                backgroundColor: colors.buttonPrimaryBackground,
+                backgroundColor: isDisabled
+                  ? colors.textDisabled
+                  : colors.buttonPrimaryBackground,
                 height: DOT_SIZE,
                 width: DOT_SIZE,
               },
@@ -90,10 +99,7 @@ function Radio({
         ) : undefined}
       </View>
 
-      <Text
-        color={isDisabled ? 'textDisabled' : 'textPrimary'}
-        variant="bodySecondary"
-      >
+      <Text color={isDisabled ? 'textDisabled' : 'textPrimary'} variant="label">
         {label}
       </Text>
     </Pressable>

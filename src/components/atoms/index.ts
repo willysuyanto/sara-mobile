@@ -1,7 +1,13 @@
 export { default as AssetByVariant } from './AssetByVariant/AssetByVariant';
+export { default as Avatar } from './Avatar/Avatar';
+export { default as Badge } from './Badge/Badge';
+export { default as BrandLogo } from './BrandLogo/BrandLogo';
+export { default as BrandSymbol } from './BrandSymbol/BrandSymbol';
 export { default as Button } from './Button/Button';
+export { default as Chip } from './Chip/Chip';
 export { default as IconButton } from './IconButton/IconButton';
 export { default as IconByVariant } from './IconByVariant/IconByVariant';
+export { default as RichText } from './RichText/RichText';
 export { default as Skeleton } from './Skeleton/Skeleton';
 export { default as Switch } from './Switch/Switch';
 export { default as Text } from './Text/Text';

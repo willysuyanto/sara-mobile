@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import Input from '@/components/molecules/Input/Input';
 
-type Properties<TFieldValues extends FieldValues> = {
-  readonly control: Control<TFieldValues>;
+type Properties<TFieldValues extends FieldValues, TOutput> = {
+  readonly control: Control<TFieldValues, unknown, TOutput>;
   readonly label: string;
   readonly name: FieldPath<TFieldValues>;
 } & Omit<
@@ -23,12 +23,12 @@ const toTextValue = (value: unknown): string | undefined =>
  * blur events are handled by the form, validation messages drive the error
  * state of the field. Schema messages are translation keys resolved here.
  */
-function FormInput<TFieldValues extends FieldValues>({
+function FormInput<TFieldValues extends FieldValues, TOutput = TFieldValues>({
   control,
   label,
   name,
   ...props
-}: Properties<TFieldValues>) {
+}: Properties<TFieldValues, TOutput>) {
   const { t } = useTranslation();
   const { field, fieldState } = useController({ control, name });
 

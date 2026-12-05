@@ -1,6 +1,7 @@
 import type { TextInputProps } from 'react-native';
 
 import { Lucide } from '@react-native-vector-icons/lucide/static';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
 
@@ -21,9 +22,8 @@ type Properties = {
   readonly placeholder?: string;
 } & Omit<TextInputProps, 'children' | 'editable' | 'multiline' | 'style'>;
 
-const FIELD_HEIGHT = 44;
-const ICON_SIZE = 18;
-const LINE_HEIGHT = 21;
+const FIELD_HEIGHT = 48;
+const ICON_SIZE = 20;
 
 const resolvePalette = (colors: Colors, disabled: boolean): Palette => {
   if (disabled) {
@@ -37,27 +37,25 @@ const resolvePalette = (colors: Colors, disabled: boolean): Palette => {
   }
 
   return {
-    backgroundColor: colors.surfaceCard,
-    borderColor: colors.borderControl,
+    backgroundColor: colors.bgSubtle,
+    borderColor: 'transparent',
     iconColor: colors.iconSecondary,
     placeholderColor: colors.textSecondary,
     valueColor: colors.textPrimary,
   };
 };
 
-/**
- * A dedicated search field with a quiet leading search icon. It follows the
- * `SARA/SearchInput` component: a tinted surface, a 10px radius and a single
- * resting state without focus or validation decorations.
- */
 function SearchInput({
   disabled = false,
+  onBlur = undefined,
+  onFocus = undefined,
   placeholder = undefined,
   testID = undefined,
   ...props
 }: Properties) {
   const { t } = useTranslation();
   const { borders, colors, gutters, layout } = useTheme();
+  const [focused, setFocused] = useState(false);
 
   const palette = resolvePalette(colors, disabled);
 
@@ -66,12 +64,14 @@ function SearchInput({
       style={[
         layout.row,
         layout.itemsCenter,
-        gutters.gap_10,
-        gutters.paddingHorizontal_14,
-        borders.rounded_10,
+        gutters.gap_12,
+        gutters.paddingHorizontal_16,
+        borders.rounded_1000,
         {
-          backgroundColor: palette.backgroundColor,
-          borderColor: palette.borderColor,
+          backgroundColor:
+            focused && !disabled ? colors.bgSurface : palette.backgroundColor,
+          borderColor:
+            focused && !disabled ? colors.focusRing : palette.borderColor,
           borderWidth: borders.w_1.borderWidth,
           height: FIELD_HEIGHT,
         },
@@ -86,15 +86,22 @@ function SearchInput({
         cursorColor={colors.primary}
         editable={!disabled}
         focusable={!disabled}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
         placeholder={placeholder ?? t('common_searchPlaceholder')}
         placeholderTextColor={palette.placeholderColor}
         returnKeyType="search"
         style={[
-          textStyles.bodySecondary,
+          textStyles.body,
           {
             color: palette.valueColor,
             flex: 1,
-            lineHeight: LINE_HEIGHT,
             paddingHorizontal: 0,
             paddingVertical: 0,
             textAlignVertical: 'center',

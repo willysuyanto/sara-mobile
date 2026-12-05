@@ -3,11 +3,10 @@ import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { IconByVariant, Text } from '@/components/atoms';
+import { BrandSymbol, Text } from '@/components/atoms';
 
 const CHEVRON_SIZE = 16;
-const LOGO_MARK_SIZE = 24;
-const LOGO_SIZE = 36;
+const LOGO_SIZE = 40;
 
 type Properties = {
   readonly body: string;
@@ -31,7 +30,7 @@ function PromptCard({ body, onPress = undefined, title }: Properties) {
         layout.row,
         layout.itemsCenter,
         gutters.gap_12,
-        gutters.paddingVertical_17,
+        gutters.paddingVertical_16,
         {
           borderBottomColor: colors.borderPrimary,
           borderBottomWidth: borders.w_1.borderWidth,
@@ -52,17 +51,12 @@ function PromptCard({ body, onPress = undefined, title }: Properties) {
           },
         ]}
       >
-        <IconByVariant
-          height={LOGO_MARK_SIZE}
-          path="logo"
-          stroke={colors.brandForeground}
-          width={LOGO_MARK_SIZE}
-        />
+        <BrandSymbol size={LOGO_SIZE} tone="reversed" />
       </View>
 
       <View style={[layout.flex_1, gutters.gap_3]}>
-        <Text variant="labelButtonSmall">{title}</Text>
-        <Text color="textSecondary" variant="captionPrimary">
+        <Text variant="heading4">{title}</Text>
+        <Text color="textSecondary" variant="bodySmall">
           {body}
         </Text>
       </View>

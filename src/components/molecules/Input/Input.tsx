@@ -39,7 +39,7 @@ type Properties = {
 
 const FIELD_HEIGHTS: Record<InputSize, number> = {
   lg: 56,
-  md: 44,
+  md: 56,
 };
 
 const TRAILING_ICONS: Record<InputState, LucideIconName | undefined> = {
@@ -54,15 +54,15 @@ const VISIBILITY_ICONS: Record<'hidden' | 'visible', LucideIconName> = {
   visible: 'eye-off',
 };
 
-const ICON_SIZE = 18;
-const HIT_SLOP = 8;
+const ICON_SIZE = 20;
+const TOUCH_TARGET = 44;
 
 const resolvePalette = (colors: Colors, state: InputState): Palette => {
   switch (state) {
     case 'disabled': {
       return {
         backgroundColor: colors.surfaceNeutral,
-        borderColor: colors.borderControl,
+        borderColor: colors.borderDisabled,
         borderWidth: 1,
         iconColor: colors.iconDisabled,
         labelColor: colors.textDisabled,
@@ -77,9 +77,9 @@ const resolvePalette = (colors: Colors, state: InputState): Palette => {
         borderColor: colors.errorForeground,
         borderWidth: 1,
         iconColor: colors.errorForeground,
-        labelColor: colors.textPrimary,
+        labelColor: colors.textLabel,
         messageColor: colors.errorForeground,
-        placeholderColor: colors.textSecondary,
+        placeholderColor: colors.textPlaceholder,
         valueColor: colors.textPrimary,
       };
     }
@@ -89,9 +89,9 @@ const resolvePalette = (colors: Colors, state: InputState): Palette => {
         borderColor: colors.primary,
         borderWidth: 2,
         iconColor: colors.primary,
-        labelColor: colors.textPrimary,
+        labelColor: colors.textLabel,
         messageColor: colors.textSecondary,
-        placeholderColor: colors.textSecondary,
+        placeholderColor: colors.textPlaceholder,
         valueColor: colors.textPrimary,
       };
     }
@@ -101,9 +101,9 @@ const resolvePalette = (colors: Colors, state: InputState): Palette => {
         borderColor: colors.borderControl,
         borderWidth: 1,
         iconColor: colors.iconMuted,
-        labelColor: colors.textPrimary,
+        labelColor: colors.textLabel,
         messageColor: colors.textSecondary,
-        placeholderColor: colors.textSecondary,
+        placeholderColor: colors.textPlaceholder,
         valueColor: colors.textPrimary,
       };
     }
@@ -150,9 +150,9 @@ function Input({
 
       <View
         style={[
-          gutters.gap_8,
-          gutters.paddingHorizontal_14,
-          borders.rounded_6,
+          gutters.gap_12,
+          gutters.paddingHorizontal_16,
+          borders.rounded_16,
           {
             alignItems: 'center',
             backgroundColor: palette.backgroundColor,
@@ -185,7 +185,7 @@ function Input({
           placeholderTextColor={palette.placeholderColor}
           secureTextEntry={password ? !passwordVisible : undefined}
           style={[
-            textStyles.bodySecondary,
+            textStyles.body,
             {
               color: palette.valueColor,
               flex: 1,
@@ -207,9 +207,14 @@ function Input({
             }
             accessibilityRole="button"
             disabled={disabled}
-            hitSlop={HIT_SLOP}
             onPress={() => {
               setPasswordVisible((current) => !current);
+            }}
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: TOUCH_TARGET,
+              minWidth: TOUCH_TARGET,
             }}
             testID={testID ? `${testID}-visibility-toggle` : undefined}
           >
@@ -229,7 +234,7 @@ function Input({
       </View>
 
       {message ? (
-        <Text color={palette.messageColor} variant="captionPrimary">
+        <Text color={palette.messageColor} variant="bodySmall">
           {message}
         </Text>
       ) : undefined}

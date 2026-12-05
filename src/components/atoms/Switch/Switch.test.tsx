@@ -23,7 +23,7 @@ describe('Switch', () => {
       disabled: false,
     });
     expect(screen.getByTestId('switch-track')).toHaveStyle({
-      backgroundColor: semanticColorsLight.borderControl,
+      backgroundColor: semanticColorsLight.bgSubtle,
     });
   });
 
@@ -108,14 +108,14 @@ describe('Switch', () => {
     });
 
     expect(screen.getByTestId('switch-track')).toHaveStyle({
-      borderRadius: 100,
-      height: 26,
-      width: 44,
+      borderRadius: 1000,
+      height: 32,
+      width: 52,
     });
     expect(screen.getByTestId('switch-thumb')).toHaveStyle({
       backgroundColor: semanticColorsLight.surfacePrimary,
-      height: 20,
-      width: 20,
+      height: 28,
+      width: 28,
     });
   });
 });

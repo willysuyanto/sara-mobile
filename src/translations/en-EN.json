@@ -10,6 +10,8 @@
       "retry": "Try again",
       "signOutError": "Couldn’t sign out. Try again."
     },
+    "common_back": "Back",
+    "common_close": "Close",
     "common_error": "Oops! Something went wrong.",
     "common_searchPlaceholder": "Search activities or schedules",
     "common_statusDone": "Done",
@@ -21,6 +23,7 @@
     "validation_password_invalid": "Choose a different password.",
     "validation_password_required": "Enter your password.",
     "validation_password_mismatch": "Passwords do not match.",
+    "validation_terms_required": "Agree to the Terms and Privacy Policy to continue.",
     "navigation_tabs": {
       "activities": "Activities",
       "history": "History",
@@ -67,10 +70,15 @@
       "privacyNote": "History only shows your activities.",
       "recentUpdates": "Recent updates"
     },
+    "screen_splash": {
+      "tagline": "Organise your life,\nmore calmly."
+    },
     "screen_landing": {
-      "body": "Discover a new favorite way to get things done.",
+      "body": "Manage your agenda, tasks and routines with more breathing room.",
       "cta": "Get started",
-      "heading": "Ready to work a little smarter?"
+      "heading": "Your day, more organised.",
+      "login": "Sign in",
+      "register": "Create account"
     },
     "screen_login": {
       "invalidCredentials": "Incorrect email or password.",
@@ -78,49 +86,60 @@
       "emailPlaceholder": "nama@email.com",
       "forgotPassword": "Forgot password?",
       "noAccount": "Don't have an account?",
-      "passwordLabel": "Kata sandi",
-      "passwordPlaceholder": "Masukkan kata sandi",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter your password",
       "register": "Register",
-      "submit": "Masuk",
-      "subtitle": "SARA is ready to help you get today's important things done.",
-      "title": "Welcome back!"
+      "rememberMe": "Remember me",
+      "submit": "Sign in",
+      "subtitle": "Continue to your SARA account.",
+      "title": "Sign in"
     },
     "screen_register": {
       "invalidDetails": "Check your registration details and try again.",
       "confirmPasswordHelper": "Optional. Must match the password above.",
-      "confirmPasswordLabel": "Konfirmasi kata sandi",
-      "confirmPasswordPlaceholder": "Konfirmasi kata sandi",
+      "confirmPasswordLabel": "Confirm password",
+      "confirmPasswordPlaceholder": "Confirm password",
       "emailLabel": "Email",
       "emailPlaceholder": "nama@email.com",
-      "fullNameLabel": "Nama lengkap",
-      "fullNamePlaceholder": "Tulis nama kamu",
+      "fullNameLabel": "Full name",
+      "fullNamePlaceholder": "Your full name",
       "haveAccount": "Already have an account?",
-      "login": "Login",
-      "passwordLabel": "Kata sandi",
-      "passwordPlaceholder": "Buat kata sandi",
-      "submit": "Buat akun",
-      "subtitle": "Create an account to organize and prioritize your tasks.",
-      "title": "Start your productive journey"
+      "login": "Sign in",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Create a password",
+      "submit": "Create account",
+      "subtitle": "Start organising your day with SARA.",
+      "termsAccessible": "I agree to SARA's Terms & Conditions and Privacy Policy.",
+      "termsConditions": "Terms & Conditions",
+      "termsConjunction": " and ",
+      "termsPrefix": "I agree to SARA's ",
+      "termsPrivacy": "Privacy Policy.",
+      "title": "Create account"
     },
     "screen_verify_email": {
       "codeLabel": "Verification code",
       "codePlaceholder": "000000",
       "registerEmailFailed": "Your account was created, but we couldn't send the verification email.",
-      "resend": "Resend code",
+      "resend": "Resend",
+      "resendCountdown": "Resend ({{seconds}}s)",
       "resendFallback": "If this email needs verification, a code will be sent when allowed.",
+      "resendPrompt": "Didn't receive a code?",
       "sentTo": "Check {{email}} for the 6-digit code.",
-      "submit": "Verify email",
-      "subtitle": "Enter your verification code to continue.",
-      "title": "Verify your email"
+      "submit": "Verify",
+      "subtitle": "Enter the 6-digit code we sent to the email below.",
+      "title": "Verify OTP code"
     },
     "screen_forgot_password": {
+      "backToLogin": "Back to sign in",
       "backToLoginQuestion": "Remember your password?",
       "emailLabel": "Email",
       "emailPlaceholder": "nama@email.com",
-      "login": "Login",
+      "hint": "Use the email registered with SARA.",
+      "login": "Sign in",
       "submit": "Send reset link",
-      "subtitle": "Enter your email and we'll send you a reset link.",
-      "title": "Reset your password"
+      "subtitle": "Enter your account email to receive a reset link.",
+      "successFallback": "If the email is registered, a reset link has been sent.",
+      "title": "Forgot your password?"
     },
     "screen_dashboard": {
       "agendaBody": "2 activities waiting today",

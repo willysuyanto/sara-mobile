@@ -8,8 +8,8 @@ import SearchInput from './SearchInput';
 
 const DEFAULT_PLACEHOLDER = 'Cari activity atau jadwal';
 const PLACEHOLDER = 'Cari jadwal minggu ini';
-const FIELD_HEIGHT = 44;
-const FIELD_RADIUS = 10;
+const FIELD_HEIGHT = 48;
+const FIELD_RADIUS = 1000;
 
 describe('SearchInput', () => {
   it('renders the search icon and the default placeholder', () => {
@@ -31,8 +31,8 @@ describe('SearchInput', () => {
     render(<SearchInput testID="search-input" />, { wrapper: TestAppWrapper });
 
     expect(screen.getByTestId('search-input-field')).toHaveStyle({
-      backgroundColor: semanticColorsLight.surfaceCard,
-      borderColor: semanticColorsLight.borderControl,
+      backgroundColor: semanticColorsLight.bgSubtle,
+      borderColor: 'transparent',
       borderRadius: FIELD_RADIUS,
       borderWidth: 1,
       height: FIELD_HEIGHT,

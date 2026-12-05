@@ -1,183 +1,108 @@
-/**
- * SARA typography text styles.
- *
- * Derived from `textStyles.json` (Figma export). Every style uses the Inter
- * family (the DM Sans / Manrope styles were mapped to Inter) and the type ramp
- * is rebalanced around `bodyPrimary = 14px`, using even sizes only.
- */
+import type { TextStyle } from 'react-native';
+
+import source from './textStyles.json';
+
+const bodyFamily = 'SourceSans3Regular';
+
+const body = {
+  ...source.body,
+  fontFamily: bodyFamily,
+  fontWeight: '400',
+} as const;
+const bodySmall = {
+  ...source.bodySmall,
+  fontFamily: bodyFamily,
+  fontWeight: '400',
+} as const;
+const button = {
+  ...source.button,
+  fontFamily: 'SairaSemiBold',
+  fontWeight: '600',
+} as const;
+const caption = {
+  ...source.caption,
+  fontFamily: bodyFamily,
+  fontWeight: '400',
+} as const;
+const codeInput = {
+  ...source.codeInput,
+  fontFamily: 'SairaMedium',
+  fontVariant: ['tabular-nums'] satisfies TextStyle['fontVariant'],
+  fontWeight: '500',
+} as const;
+const display = {
+  ...source.display,
+  fontFamily: 'SairaSemiBold',
+  fontWeight: '600',
+} as const;
+const heading1 = {
+  ...source.heading1,
+  fontFamily: 'SairaSemiBold',
+  fontWeight: '600',
+} as const;
+const heading2 = {
+  ...source.heading2,
+  fontFamily: 'SairaSemiBold',
+  fontWeight: '600',
+} as const;
+const heading3 = {
+  ...source.heading3,
+  fontFamily: 'SairaSemiBold',
+  fontWeight: '600',
+} as const;
+const heading4 = {
+  ...source.heading4,
+  fontFamily: 'SairaMedium',
+  fontWeight: '500',
+} as const;
+const label = {
+  ...source.label,
+  fontFamily: 'SourceSans3SemiBold',
+  fontWeight: '600',
+} as const;
+
 export const textStyles = {
-  accentPrimary: {
-    fontFamily: 'Inter',
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-  },
-  bodyPrimary: {
-    fontFamily: 'Inter',
-    fontSize: 14,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  bodySecondary: {
-    fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  brandCaption: {
-    fontFamily: 'Inter',
-    fontSize: 11,
-    fontWeight: '400',
-    letterSpacing: 0,
-    lineHeight: 16.5,
-  },
-  captionPrimary: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  captionSecondary: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  captionSmall: {
-    fontFamily: 'Inter',
-    fontSize: 8,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  displayBrand: {
-    fontFamily: 'Inter',
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: -2,
-    lineHeight: 52,
-  },
-  headingBrand: {
-    fontFamily: 'Inter',
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.7,
-  },
-  headingPrimary: {
-    fontFamily: 'Inter',
-    fontSize: 30,
-    fontWeight: '700',
-    letterSpacing: -0.8,
-  },
-  headingSecondary: {
-    fontFamily: 'Inter',
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-  },
-  headingTertiary: {
-    fontFamily: 'Inter',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  labelActive: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0,
-  },
-  labelButton: {
-    fontFamily: 'Inter',
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0,
-    lineHeight: 21,
-  },
-  labelButtonSmall: {
-    fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0,
-    lineHeight: 18,
-  },
-  labelControl: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  labelLink: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  labelMuted: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '500',
-    letterSpacing: -0.3,
-  },
-  labelPrimary: {
-    fontFamily: 'Inter',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0,
-  },
-  labelSecondary: {
-    fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
-  labelStatus: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
-  overlinePrimary: {
-    fontFamily: 'Inter',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
-  overlineSecondary: {
-    fontFamily: 'Inter',
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 1.6,
-  },
-  overlineSmall: {
-    fontFamily: 'Inter',
-    fontSize: 8,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-  },
-  systemSignal: {
-    fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: -2,
-  },
-  titleDisabled: {
-    fontFamily: 'Inter',
-    fontSize: 16,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
-  titlePrimary: {
-    fontFamily: 'Inter',
-    fontSize: 16,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
-  titleSecondary: {
-    fontFamily: 'Inter',
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: 0,
-  },
+  accentPrimary: heading2,
+  body,
+  bodyPrimary: body,
+  bodySecondary: bodySmall,
+  bodySmall,
+  brandCaption: bodySmall,
+  button,
+  caption,
+  captionPrimary: caption,
+  captionSecondary: caption,
+  captionSmall: caption,
+  codeInput,
+  completedItem: { ...heading4, textDecorationLine: 'line-through' },
+  display,
+  displayBrand: display,
+  heading1,
+  heading2,
+  heading3,
+  heading4,
+  headingBrand: heading1,
+  headingPrimary: heading1,
+  headingSecondary: heading2,
+  headingTertiary: heading3,
+  label,
+  labelActive: label,
+  labelButton: button,
+  labelButtonSmall: label,
+  labelControl: label,
+  labelLink: label,
+  labelMuted: caption,
+  labelPrimary: label,
+  labelSecondary: label,
+  labelStatus: caption,
+  overlinePrimary: label,
+  overlineSecondary: caption,
+  overlineSmall: caption,
+  systemSignal: caption,
+  titleDisabled: heading4,
+  titlePrimary: heading4,
+  titleSecondary: heading3,
+  wordmark: { ...heading1, letterSpacing: 0.64, lineHeight: 36 },
 } as const;
 
 export type TypographyVariant = keyof typeof textStyles;

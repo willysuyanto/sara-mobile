@@ -1,304 +1,192 @@
-# SARA Mobile — Design System
+# SARA Meridian — Design System
 
-This document describes the design foundation of the SARA mobile app: where
-tokens come from, how they are structured in code, and how to consume them.
+## Source of truth
 
-## Overview
+The design source is [`design/sara-meridian-design-system.figcraft`](design/sara-meridian-design-system.figcraft).
+Foundations are on `figcraft://node/27`; reusable masters are on page **02 · Components**;
+artwork is on **04 · Icons & Illustrations**. Screen compositions remain in that file
+for the subsequent screen migration. Do not use the former Figma palette or type ramp.
 
-The design system is organised in three layers:
+The FigCraft MCP is project-local, headless, and confined to `design/`. Open the
+file before using its node links: a node link does not identify a document.
+Never save over the design source just to export assets.
 
-1. **Source tokens** — W3C DTCG JSON exports from Figma.
-2. **Typed token modules** — hand-ported, strongly typed TypeScript (`src/theme/tokens/`).
-3. **Theme API** — a runtime theme object consumed via `useTheme()` and the
-   `Text` atom.
+## Tokens and theme
 
-There is **no build pipeline** (no Style Dictionary). Token JSON is treated as
-the source of truth and ported into TypeScript by hand.
+- `src/theme/tokens/tokens.tokens.json`: resolved native snapshot of the primitive
+  palette, both Theme modes, branding, spacing, and radii. This is JSON, **not DTCG**.
+- `src/theme/tokens/textStyles.json`: logical FigCraft text styles.
+- `primitives.ts`, `semantic.ts`, `typography.ts`, and `scales.ts`: typed native
+  adapters, available from `@/theme/tokens`.
+- `src/theme/_config.ts`: generated gutters/borders/fonts and React Navigation colors.
+- `useTheme()`: runtime light/dark colors, layout helpers, and component presets.
 
-## Token Sources
-
-| File | Contents |
-| --- | --- |
-| `src/theme/tokens/tokens.tokens.json` | Primitive colors, semantic colors, spacing, radius. |
-| `src/theme/tokens/textStyles.json` | 24 Figma text styles (typography). |
-
-## Directory Layout
-
-```
-src/theme/
-├── tokens/
-│   ├── primitives.ts        # primitive color ramps
-│   ├── semantic.ts          # semantic colors (light + dark)
-│   ├── scales.ts            # spacing + radius scales
-│   ├── typography.ts        # text styles (Inter ramp)
-│   ├── index.ts             # barrel re-export
-│   ├── tokens.tokens.json   # Figma source (colors/spacing/radius)
-│   └── textStyles.json      # Figma source (typography)
-├── _config.ts               # assembles the theme configuration
-├── components.ts            # component presets (buttonCircle, …)
-├── layout.ts                # static layout helpers
-├── theme/types/             # derived theme types
-└── index.ts                 # exports useTheme + ThemeProvider
-```
-
-## Color System
-
-### Primitive scales
-
-Defined in `src/theme/tokens/primitives.ts` as `primitiveColors`. Anchors come
-from `tokens.tokens.json`; the remaining steps are curated to give every ramp a
-complete 050→900 (neutral 000→1000) range.
-
-| Scale | Steps |
-| --- | --- |
-| `neutral` | `000 #ffffff`, `050 #f8f8fa`, `100 #f0f1f5`, `200 #e2e3f0`, `300 #bcbfcc`, `400 #979ba7`, `500 #868899`, `600 #74758b`, `700 #585970`, `800 #3c3d55`, `900 #20213a`, `1000 #000000` |
-| `violet` | `050 #f6f5ff` … `500 #7570d8` … `900 #2a2680` |
-| `amber` | `050 #fbf7ef` … `500 #c49b54` … `900 #776645` |
-| `green` | `050 #edf5f0` … `500 #549679` … `900 #224036` |
-| `red` | `050 #fff5f5` … `500 #c87777` … `900 #662f2f` |
-
-> Primitive tokens may be referenced directly **only** inside the theme layer
-> (token modules, `_config.ts`). Application code must use semantic tokens.
-
-### Semantic tokens
-
-Defined in `src/theme/tokens/semantic.ts` as `semanticColorsLight` and
-`semanticColorsDark`. Each entry aliases a primitive.
-
-| Group | Tokens | Light → Dark alias |
-| --- | --- | --- |
-| Accent | `accentWarm` | `amber500` → `amber400` |
-| Background | `backgroundPrimary`, `backgroundSecondary` | `neutral000` → `neutral1000` / `neutral900` |
-| Border | `borderAccent`, `borderControl`, `borderPrimary`, `borderSecondary`, `borderSubtle` | `neutral200` → `neutral700` / `neutral800` |
-| Brand | `brandLogo`, `buttonPrimaryBackground` | `violet800` / `violet600` → `violet200` / `violet400` |
-| Error | `errorForeground`, `errorForeground2` | `red600` / `red200` → `red400` / `red800` |
-| Icon | `iconDisabled`, `iconMuted`, `iconOnPrimary`, `iconSecondary` | `neutral400` / `neutral000` / `neutral600` → paired variants |
-| Navigation | `navigationActive`, `primary` | `violet800` / `violet600` → `violet200` / `violet400` |
-| Secondary | `secondary2`, `secondaryBackground` | `violet800` / `violet100` → `violet200` / `neutral800` |
-| Success | `successBackground`, `successForeground`, `successIcon`, `successSurface` | `green050` / `green600` → `green900` / `green300` |
-| Surface | `surfaceAccent`, `surfaceCard`, `surfaceCardHighlight`, `surfaceNeutral`, `surfaceOverlay`, `surfacePrimary`, `surfaceSecondary`, `surfaceSubtle`, `surfaceTertiary` | `violet*` / `neutral*` → `neutral*` / `violet*` |
-| System | `systemBlack`, `systemIndicator`, `systemOutline` | `neutral1000` / `neutral900` / `neutral600` → inverted |
-| Text | `textAccent`, `textDisabled`, `textDisabledMuted`, `textHelper`, `textMuted`, `textOn*`, `textPrimary`, `textSecondary`, `textStrong`, `textSubtle`, `textSupporting`, `textTertiary` | `neutral600`–`neutral900` / `violet800` → paired variants |
-| Warning | `warningBackground`, `warningBorder`, `warningForeground` | `amber050` / `amber200` / `amber800` → `amber900` / `amber700` / `amber200` |
-
-The `skeleton` token is defined alongside these in `_config.ts`
-(`neutral200` light / `neutral800` dark).
-
-### Consuming colors
+The JSON snapshots are consumed directly; there is no token compiler or extra
+build dependency. Keep both modes' keys identical. Application components use
+semantic colors, never primitive colors.
 
 ```tsx
-const { colors } = useTheme();
+const { colors, gutters } = useTheme();
 
-<View style={{ backgroundColor: colors.surfaceNeutral }} />
-<IconByVariant stroke={colors.primary} />
+<View style={[gutters.padding_16, { backgroundColor: colors.bgCanvas }]} />;
 ```
 
-Prefer the semantic key that describes intent (`textSecondary`) over a
-primitive (`neutral600`).
+### Color roles
 
-## Spacing
+| Role                               | Light                | Dark                |
+| ---------------------------------- | -------------------- | ------------------- |
+| `bgCanvas`                         | `#F8FAF7` paper      | `#0B1311` night     |
+| `bgSurface`                        | `#FFFFFF` white      | `#111C19` midnight  |
+| `bgSubtle`                         | `#E6F0E8` sage       | `#111C19` midnight  |
+| `textPrimary` / `textHeading`      | `#132E29` ink        | `#F8FAF7` paper     |
+| `textSecondary` / `textSupporting` | `#52665E` stone      | `#B4C0BA` mist      |
+| `actionPrimary`                    | `#125E4D` pine       | `#52D6B2` mint      |
+| `actionOnPrimary`                  | white                | night               |
+| `actionPrimaryPressed`             | `#0D4A3C` deep pine  | `#3DBE9C` deep mint |
+| `borderControl`                    | `#C5D7CD`            | fog                 |
+| `statusDanger`                     | `#B74332` clay       | clay                |
+| `statusWarning`                    | `#E8A72F` amber      | amber               |
+| `statusWarningText`                | `#8A5A0A` deep amber | amber               |
 
-Defined in `src/theme/tokens/scales.ts` as `spacing`:
+Use dedicated text, label, placeholder, disabled, control-border, focus-ring,
+and on-primary roles. A warning fill is not a warning text color. The source's
+dark danger/info colors are retained, not silently replaced; check their contrast
+against the final screen background before using them for small text.
 
-```
-1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 24, 27
-```
+### Space, shape, elevation
 
-`_config.ts` appends `32, 40, 80` to form `gutters`, which the theme exposes as
-`gutters.marginTop_16`, `gutters.paddingHorizontal_32`, `gutters.gap_16`, etc.
-
-```tsx
-<View style={[gutters.padding_16, gutters.marginTop_40]} />
-```
-
-## Radius & Borders
-
-`radius` (integers only — the numeric radius generator requires whole pixels):
-
-```
-1, 3, 4, 5, 6, 8, 10, 12, 13, 16, 18, 19, 100, 125
-```
-
-Border widths: `[1, 2]`. Access via `borders.radius_16`, `borders.width_1`, …
-and component presets such as `components.buttonCircle`.
+- 8pt grid with a 4pt base; spacing: `2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
+- Radii: `4, 8, 12, 16, 24, 1000` (pill).
+- `sizes`: touch target 44; controls 40/48/52/56; icons 16/20/24;
+  avatars 32/40/56/72.
+- `components.elevation1`: 4px offset / 12px blur; `elevation2`: 10px / 28px;
+  `elevation3`: flat, matching the current source style. Shadows are opt-in.
+- `legacySpacing` / `legacyRadius` retain existing layout helpers **only** until
+  the old screens migrate. They are not Meridian's design scales.
 
 ## Typography
 
-All text uses the **Inter** family. The ramp is derived from
-`textStyles.json`, mapped to Inter, rebalanced around `bodyPrimary = 14px`,
-and normalised to even font sizes.
+Use the shared `Text` atom. Every style includes an explicit family, weight,
+size, line height, and zero tracking unless it is the brand wordmark.
 
-| Variant | Size | Weight | Letter spacing |
-| --- | --- | --- | --- |
-| `accentPrimary` | 28 | 700 | -0.9 |
-| `bodyPrimary` | 14 | 400 | 0 |
-| `bodySecondary` | 12 | 400 | 0 |
-| `captionPrimary` | 10 | 400 | 0 |
-| `captionSecondary` | 10 | 400 | 0 |
-| `captionSmall` | 8 | 400 | 0 |
-| `headingBrand` | 24 | 800 | -0.7 |
-| `headingPrimary` | 30 | 700 | -0.8 |
-| `headingSecondary` | 28 | 700 | -0.9 |
-| `headingTertiary` | 16 | 700 | -0.3 |
-| `labelActive` | 10 | 700 | 0 |
-| `labelButton` | 14 | 700 | 0 |
-| `labelButtonSmall` | 12 | 600 | 0 |
-| `labelControl` | 10 | 400 | 0 |
-| `labelLink` | 10 | 400 | 0 |
-| `labelMuted` | 10 | 500 | -0.3 |
-| `labelPrimary` | 16 | 700 | 0 |
-| `labelSecondary` | 12 | 600 | 0 |
-| `labelStatus` | 10 | 600 | 0 |
-| `overlinePrimary` | 10 | 700 | 1.2 |
-| `overlineSecondary` | 8 | 700 | 1.6 |
-| `overlineSmall` | 8 | 600 | 0.8 |
-| `systemSignal` | 12 | 700 | -2 |
-| `titleDisabled` | 16 | 600 | 0 |
-| `titlePrimary` | 16 | 600 | 0 |
-| `titleSecondary` | 20 | 700 | 0 |
+| Variant         | Logical family | Size / line height | Weight             |
+| --------------- | -------------- | ------------------ | ------------------ |
+| `display`       | Saira          | 36 / 44            | 600                |
+| `heading1`      | Saira          | 32 / 40            | 600                |
+| `heading2`      | Saira          | 24 / 32            | 600                |
+| `heading3`      | Saira          | 20 / 28            | 600                |
+| `heading4`      | Saira          | 18 / 24            | 500                |
+| `body`          | Source Sans 3  | 16 / 24            | 400                |
+| `bodySmall`     | Source Sans 3  | 14 / 20            | 400                |
+| `label`         | Source Sans 3  | 14 / 20            | 600                |
+| `button`        | Saira          | 16 / 24            | 600                |
+| `caption`       | Source Sans 3  | 12 / 16            | 400                |
+| `codeInput`     | Saira          | 28 / 36            | 500                |
+| `completedItem` | Saira          | 18 / 24            | 500, strikethrough |
 
-Weights map: Regular `400`, Medium `500`, SemiBold `600`, Bold `700`,
-ExtraBold `800`. `textCase: ORIGINAL` styles omit casing.
+Old variants (`bodyPrimary`, `headingPrimary`, `labelButton`, etc.) alias these
+styles so the current screens still compile. New screens use the semantic names
+above. Do not restore 8–10px UI copy or override body line height to fit a fixed box.
 
-### The `Text` atom
+### Native fonts
 
-Always render text through the `Text` atom from `@/components/atoms` rather
-than React Native's `Text`.
+Inter is removed. The four supplied variable originals are retained in
+`design/fonts/`. They default to Thin/ExtraLight; runtime fonts are static,
+explicitly named faces generated by [`scripts/prepare-fonts.py`](scripts/prepare-fonts.py):
 
-```tsx
-import { Text } from '@/components/atoms';
+- `SairaMedium` (500), `SairaSemiBold` (600).
+- `SourceSans3Regular` (400), `SourceSans3SemiBold` (600).
+- Each includes an `_italic.ttf` counterpart for Android's native asset lookup.
 
-<Text variant="headingPrimary">Welcome</Text>
-<Text color="textSecondary" variant="bodyPrimary">Subtitle</Text>
-```
+Their internal family/PostScript names match the native adapter. Keep these
+names instead of relying on variable-font weight resolution or synthetic bold.
+Use `fontStyle: 'italic'` for italics; select another text variant to change weight.
 
-| Prop | Type | Default | Notes |
-| --- | --- | --- | --- |
-| `variant` | `TypographyVariant` | `bodyPrimary` | Key from `textStyles`. |
-| `color` | `keyof Colors \| string` | `textPrimary` | Semantic key, or any raw color string. |
-| `style` | RN `TextStyle` | — | Merged last, so it can override the preset. |
+Regenerate only when the source fonts change (FontTools is an optional **build
+tool**, not an app dependency):
 
-All other React Native `TextProps` (`numberOfLines`, `onPress`, `testID`, …)
-pass through.
-
-### Font installation
-
-Fonts live in `src/theme/assets/fonts/` and are linked via
-`react-native.config.js` (`assets: ['./src/theme/assets/fonts']`):
-
-- `Inter.ttf` — variable Inter, `wght` 100–900 (default 400).
-- `Inter-Italic.ttf` — variable Inter Italic.
-
-Both share the family name **`Inter`**, which is the `fontFamily` used by every
-text style. After adding or changing fonts, re-link and rebuild (a Metro reload
-is not enough):
-
-```bash
+```sh
+python -m pip install fonttools
+python scripts/prepare-fonts.py
 npx react-native-asset
-cd ios && pod install && cd ..
 ```
 
-`react-native-asset` writes the fonts into the iOS `Resources` build phase /
-`UIAppFonts` and copies them to `android/app/src/main/assets/fonts/`.
+Font generation asserts that each output is static and has the expected weight
+and PostScript name. Native fonts are registered in both asset manifests, the
+Xcode resource phase, and `Info.plist`. **A full native rebuild is required**;
+Metro reload does not install fonts or launcher images.
 
-> **Weight caveat.** The ramp requests weights `400`–`800`, satisfied by the
-> variable `wght` axis. iOS CoreText resolves these from the axis; on Android,
-> variable-font weight selection is OS-dependent, so heavier weights may fall
-> back to Regular on some devices. If exact Android weights are required, add
-> static per-weight files (e.g. `Inter-Medium.ttf`, `Inter-SemiBold.ttf`,
-> `Inter-Bold.ttf`, `Inter-ExtraBold.ttf`).
+## Shared components
 
-## Component Layer
+Import via the atoms, molecules, and organisms barrels.
 
-Reusable UI lives in `src/components`:
+| FigCraft master          | React Native component                                      | Supported states / variants                                                         |
+| ------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Brand/Symbol, Brand/Logo | `BrandSymbol`, `BrandLogo`                                  | Primary/reversed/monochrome; logo S/M/L                                             |
+| Avatar                   | `Avatar`                                                    | S/M/L/XL, initials or image                                                         |
+| Badge                    | `Badge`                                                     | Neutral/success/warning/danger/info                                                 |
+| Button                   | `Button`                                                    | Primary/secondary/tertiary/destructive; M/L; rounded/pill; pressed/disabled/loading |
+| Icon Button              | `IconButton`                                                | Primary/secondary/tertiary/soft; rounded/circle; pressed/disabled/loading           |
+| Text Field               | `Input`, `FormInput`                                        | Default/focus/error/disabled, password visibility; 56px field                       |
+| Search Field             | `SearchInput`                                               | Resting/focused/disabled, 48px pill                                                 |
+| Checkbox                 | `Checkbox`, `FormCheckbox`                                  | Checked/unchecked/indeterminate; disabled                                           |
+| Radio                    | `Radio`, `RadioGroup`                                       | Selected/unselected; disabled                                                       |
+| Switch Row               | `Switch`                                                    | On/off; controlled or local state; disabled                                         |
+| Chip                     | `Chip`                                                      | Selected/unselected; disabled; optional icon                                        |
+| Card                     | `Card`                                                      | Default/accent, composable content                                                  |
+| List Item                | `ListItem`                                                  | Resting/pressed/completed; optional icon/meta                                       |
+| Toast                    | `Toast`                                                     | Info/success/danger; optional action, live announcement                             |
+| Empty State              | `EmptyState`                                                | Caller-owned copy, icon and action                                                  |
+| Auth/OTP Input           | `OtpInput`                                                  | Six cells, focus/filled/error/disabled; paste normalization and OS autofill         |
+| Dialog                   | `Dialog`                                                    | Primary/destructive; caller-owned confirm/cancel; loading                           |
+| Bottom Sheet             | `BottomSheet`                                               | Safe-area-aware, keyboard-aware, modal dismissal                                    |
+| App Bar, Section Header  | `AppBar`, `SectionHeader`                                   | Existing APIs retained, Meridian type/brand                                         |
+| Bottom Tab Bar           | `BottomNavigation`                                          | Five routes, active/idle, native navigation events                                  |
+| Main flow rows           | `ActivityCard`, `UpcomingCard`, `TimelineRow`, `PromptCard` | Existing data/callback APIs retained, Meridian type/colors                          |
 
-- `atoms/` — `AssetByVariant`, `Button`, `IconByVariant`, `Skeleton`, `Text`.
-- `molecules/` — e.g. `DefaultError`, `FormInput`, `Input`.
-- `templates/` — e.g. `SafeScreen`.
+`Button size="sm"` is a compatibility extension (40px with an expanded touch
+area). `Input size="md"` and `"lg"` both resolve to the single 56px master.
+Dialogs and sheets are controlled components; there is no global overlay or
+toast service. They do not introduce navigation, authentication, or network logic.
 
-Import from the barrel (`@/components/atoms`); never refactor colour or type
-strings into ad-hoc literals — extend the tokens instead.
+Screen-specific assemblies for the main, planning, activity, history, and settings
+flows (chat/draft cards, reminder/date-time setup, weekly rhythm/carousels,
+profile/session panels) are **not yet standalone native components**. Compose them
+from this library when migrating their screens; do not reproduce the design's
+demo/prototype state as application business logic.
 
-### The `Input` molecule
+The auth flow (Splash, Welcome, Login, Register, OTP, Forgot Password) is migrated
+on this library. New Password and result screens remain pending. See
+[`docs/AUTH-API-GAPS.md`](docs/AUTH-API-GAPS.md) for backend contracts the auth
+flow still needs.
 
-`Input` (`src/components/molecules/Input`) is a single-line text field with a
-label above it and an optional message below it. Its state is derived
-internally (focus tracking + `error`), there is no `state` prop.
+## Branding and artwork
 
-| Prop | Type | Default | Notes |
-| --- | --- | --- | --- |
-| `label` | `string` | — | Required; rendered with `labelSecondary`. |
-| `size` | `'md' \| 'lg'` | `md` | Field height 44 / 56. |
-| `error` | `boolean` | `false` | Error palette + `circle-alert` icon. |
-| `errorMessage` | `string` | — | Replaces the helper message while `error` is set. |
-| `helperMessage` | `string` | — | Shown when there is no error. |
+Use `BrandLogo`, not a manually typed `SARA.` lockup. It pairs the exact
+folded-ribbon vectors with Saira SemiBold uppercase and 2% tracking. Use
+`tone="reversed"` on the fixed pine brand background; `primary` follows the
+theme action color. Native launcher/app-store icons and splash images are
+exported from Brand/App Icon (11278) and the reversed symbol (11269).
+The iOS app icons are flattened onto pine so they remain opaque.
 
-All other React Native `TextInputProps` pass through. The disabled state uses
-the `lock-keyhole` icon and the muted text/icon tokens.
+Raster artwork is exported at 2x into `src/theme/assets/images/`, with dark
+counterparts where the source defines them:
 
-### Icons
+- `landing-illustration`, `email-verification`, `account-ready`.
+- `planning-agent-hero`, `calm-timeline`, `activity-empty`, `activity-error`.
+- `botanical-waves`, `planner-spot`, `botanical-accent` (+ `dark/` counterparts).
+- `dialog-confirm`, `dialog-delete`, `dialog-warning`.
+- `app-icon`, `symbol-reversed` (1024px native branding masters).
 
-Icons come from **Lucide** (`@react-native-vector-icons/lucide`), imported from
-the `/static` subpath so no runtime font loading is needed:
+Use `AssetByVariant` for these assets and Lucide from
+`@react-native-vector-icons/lucide/static` for icons. Do not render the design's
+status bar or home indicator as content: native OS chrome and safe areas own them.
 
-```tsx
-import { Lucide } from '@react-native-vector-icons/lucide/static';
+## Verification
 
-<Lucide color={colors.textSecondary} name="circle-alert" size={18} />
-```
-
-The font (`Lucide.ttf`) is registered in `ios/SaraMobile/Info.plist`
-(`UIAppFonts`); Android bundles it through the library's gradle plugin.
-
-## Forms
-
-Forms are handled by `react-hook-form` with a zod schema.
-
-```tsx
-const schema = z.object({ email: z.email() });
-
-function Form() {
-  const { control, handleSubmit } = useZodForm(schema, {
-    defaultValues: { email: '' },
-  });
-
-  return (
-    <>
-      <FormInput control={control} label="Email" name="email" />
-      <Button onPress={handleSubmit((data) => save(data.email))} />
-    </>
-  );
-}
-```
-
-- `useZodForm` (`src/hooks/form/useZodForm.ts`) is `useForm` + `zodResolver`. It
-  validates on every change by default (`mode: 'onChange'`).
-- Field values are typed from the schema **input**; `handleSubmit` receives the
-  schema **output** (coercions and transforms applied).
-- `FormInput` (`src/components/molecules/FormInput`) binds a field to `Input`
-  through `useController` and maps the field error to the input's error state.
-
-## Adding or Changing Tokens
-
-1. Update the source JSON (`tokens.tokens.json` / `textStyles.json`).
-2. Port the change into the matching module in `src/theme/tokens/`.
-3. Re-export anything new from `src/theme/tokens/index.ts` (the barrel is
-   alphabetically sorted).
-4. Run the checks below.
-
-### Conventions
-
-- Object keys and named imports are kept in alphabetical order
-  (`perfectionist/recommended-alphabetical`). Fix with `eslint --fix`.
-- `no-magic-numbers` is disabled for `**/theme/*.ts` and
-  `**/theme/tokens/*.ts` only.
-- Radius values must stay integers (numeric radius generator limitation).
-
-## Verifying Changes
-
-```bash
-yarn lint:type-check   # tsc
-yarn lint:rules        # eslint
-yarn lint:code-format  # prettier --check
-yarn lint:fix          # auto-fix eslint + prettier
-```
+Run `sh scripts/verify.sh` and `yarn lint:type-check`. Foundation tests verify
+mode/key parity, source scales, typography adapters, action states, and the pill
+radius type. Component tests exercise selection, disabled/loading, OTP paste,
+search focus, theme switching and modal actions. Native font weight/italics,
+dynamic type, screen layouts, and launcher/splash appearance still require
+Android/iOS device or simulator verification.

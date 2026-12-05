@@ -10,6 +10,8 @@
       "retry": "Coba lagi",
       "signOutError": "Tidak dapat keluar. Coba lagi."
     },
+    "common_back": "Kembali",
+    "common_close": "Tutup",
     "common_error": "Ups! Terjadi kesalahan.",
     "common_searchPlaceholder": "Cari activity atau jadwal",
     "common_statusDone": "Selesai",
@@ -21,6 +23,7 @@
     "validation_password_invalid": "Pilih kata sandi lain.",
     "validation_password_required": "Masukkan kata sandi.",
     "validation_password_mismatch": "Kata sandi tidak cocok.",
+    "validation_terms_required": "Setujui Syarat dan Kebijakan Privasi untuk melanjutkan.",
     "navigation_tabs": {
       "activities": "Aktivitas",
       "history": "Riwayat",
@@ -64,10 +67,15 @@
       "privacyNote": "Riwayat hanya menampilkan Aktivitas milikmu.",
       "recentUpdates": "Terakhir diperbarui"
     },
+    "screen_splash": {
+      "tagline": "Atur hidupmu,\nlebih teratur."
+    },
     "screen_landing": {
-      "body": "Temukan cara favorit baru untuk menyelesaikan berbagai hal.",
+      "body": "Kelola agenda, tugas, dan rutinitas dengan lebih lega.",
       "cta": "Mulai sekarang",
-      "heading": "Siap untuk bekerja dengan cara yang sedikit lebih cerdas?"
+      "heading": "Harimu lebih teratur.",
+      "login": "Masuk",
+      "register": "Buat akun"
     },
     "screen_login": {
       "invalidCredentials": "Email atau kata sandi salah.",
@@ -78,9 +86,10 @@
       "passwordLabel": "Kata sandi",
       "passwordPlaceholder": "Masukkan kata sandi",
       "register": "Daftar",
+      "rememberMe": "Ingat saya",
       "submit": "Masuk",
-      "subtitle": "SARA siap membantumu menyelesaikan hal-hal penting hari ini.",
-      "title": "Selamat datang kembali!"
+      "subtitle": "Lanjutkan ke akun SARA-mu.",
+      "title": "Masuk"
     },
     "screen_register": {
       "invalidDetails": "Periksa data pendaftaran dan coba lagi.",
@@ -90,34 +99,44 @@
       "emailLabel": "Email",
       "emailPlaceholder": "nama@email.com",
       "fullNameLabel": "Nama lengkap",
-      "fullNamePlaceholder": "Tulis nama kamu",
+      "fullNamePlaceholder": "Nama lengkap",
       "haveAccount": "Sudah memiliki akun?",
       "login": "Masuk",
       "passwordLabel": "Kata sandi",
       "passwordPlaceholder": "Buat kata sandi",
       "submit": "Buat akun",
-      "subtitle": "Buat akun untuk mengatur dan menyusun prioritas tugasmu.",
-      "title": "Mulai perjalanan produktifmu"
+      "subtitle": "Mulai atur harimu dengan SARA.",
+      "termsAccessible": "Saya setuju dengan Syarat & Ketentuan serta Kebijakan Privasi SARA.",
+      "termsConditions": "Syarat & Ketentuan",
+      "termsConjunction": " serta ",
+      "termsPrefix": "Saya setuju dengan ",
+      "termsPrivacy": "Kebijakan Privasi SARA.",
+      "title": "Buat akun"
     },
     "screen_verify_email": {
       "codeLabel": "Kode verifikasi",
       "codePlaceholder": "000000",
       "registerEmailFailed": "Akunmu sudah dibuat, tetapi email verifikasi gagal dikirim.",
-      "resend": "Kirim ulang kode",
+      "resend": "Kirim ulang",
+      "resendCountdown": "Kirim ulang ({{seconds}} detik)",
       "resendFallback": "Jika email ini perlu verifikasi, kode akan dikirim saat diizinkan.",
+      "resendPrompt": "Belum menerima kode?",
       "sentTo": "Periksa {{email}} untuk kode 6 digit.",
-      "submit": "Verifikasi email",
-      "subtitle": "Masukkan kode verifikasi untuk melanjutkan.",
-      "title": "Verifikasi emailmu"
+      "submit": "Verifikasi",
+      "subtitle": "Masukkan kode 6 digit yang telah kami kirim ke email berikut.",
+      "title": "Verifikasi kode OTP"
     },
     "screen_forgot_password": {
+      "backToLogin": "Kembali ke masuk",
       "backToLoginQuestion": "Ingat kata sandimu?",
       "emailLabel": "Email",
       "emailPlaceholder": "nama@email.com",
+      "hint": "Gunakan email yang terdaftar di SARA.",
       "login": "Masuk",
       "submit": "Kirim tautan reset",
-      "subtitle": "Masukkan emailmu dan kami akan mengirim tautan reset.",
-      "title": "Reset kata sandimu"
+      "subtitle": "Masukkan email akunmu untuk menerima tautan reset.",
+      "successFallback": "Jika email terdaftar, tautan reset telah dikirim.",
+      "title": "Lupa kata sandi?"
     },
     "screen_dashboard": {
       "agendaBody": "2 Aktivitas menanti hari ini",

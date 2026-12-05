@@ -110,7 +110,7 @@ describe('IconButton', () => {
       backgroundColor: semanticColorsLight.secondaryBackground,
     });
     expect(screen.getByText('plus')).toHaveStyle({
-      color: semanticColorsLight.textAccent,
+      color: semanticColorsLight.textPrimary,
     });
   });
 
@@ -133,7 +133,7 @@ describe('IconButton', () => {
     });
   });
 
-  it('uses the design tokens for the 44px square', () => {
+  it('uses the design tokens for the 48px square', () => {
     render(
       <IconButton
         accessibilityLabel="Tambah"
@@ -144,10 +144,10 @@ describe('IconButton', () => {
     );
 
     expect(screen.getByTestId('icon-button')).toHaveStyle({
-      borderRadius: 10,
-      height: 44,
-      width: 44,
+      borderRadius: 12,
+      height: 48,
+      width: 48,
     });
-    expect(screen.getByText('plus')).toHaveStyle({ fontSize: 20 });
+    expect(screen.getByText('plus')).toHaveStyle({ fontSize: 24 });
   });
 });
