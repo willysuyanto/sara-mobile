@@ -1,119 +1,119 @@
-import { Lucide } from '@react-native-vector-icons/lucide/static';
+import type { AuditActor, AuditGroup } from '@/mocks/mainFlow';
+
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { Text } from '@/components/atoms';
-import { TimelineRow } from '@/components/molecules';
+import { AssetByVariant, Chip, Text } from '@/components/atoms';
+import {
+  AuditLogRow,
+  Card,
+  EmptyState,
+  InfoNote,
+  ScreenHeader,
+  SectionHeader,
+} from '@/components/molecules';
 import { SafeScreen } from '@/components/templates';
 
-const SHIELD_SIZE = 12;
+import { auditGroups } from '@/mocks/mainFlow';
 
-// shortcut: these entries match the design sample, replace them when the history API is available.
-const ENTRIES = [
-  { icon: 'check', iconColor: 'successIcon', id: 'completed' },
-  { icon: 'bell', iconColor: 'iconMuted', id: 'reminder' },
-  { icon: 'pencil', iconColor: 'iconMuted', id: 'created' },
-] as const;
+type Filter = 'all' | AuditActor;
+type Properties = {
+  readonly data?: readonly AuditGroup[];
+};
 
-const styles = StyleSheet.create({
-  heading: { fontSize: 25, lineHeight: 37.5 },
-  intro: { lineHeight: 21 },
-  privacyNote: {
-    flexShrink: 1,
-    fontSize: 9,
-    lineHeight: 13.5,
-    textAlign: 'center',
-  },
-  sectionTitle: { fontSize: 14, lineHeight: 21 },
-  title: { fontSize: 20, lineHeight: 30 },
-});
+const FILTERS: readonly Filter[] = ['all', 'user', 'sara'];
+const EMPTY_HEIGHT = 124;
+const EMPTY_WIDTH = 200;
 
-function HistoryScreen() {
+function HistoryScreen({ data = auditGroups }: Properties) {
   const { t } = useTranslation();
-  const { backgrounds, colors, gutters, layout } = useTheme();
+  const { backgrounds, gutters } = useTheme();
+  const [filter, setFilter] = useState<Filter>('all');
+
+  const groups = data
+    .map((group) => ({
+      ...group,
+      entries:
+        filter === 'all'
+          ? group.entries
+          : group.entries.filter((entry) => entry.actor === filter),
+    }))
+    .filter((group) => group.entries.length > 0);
 
   return (
     <SafeScreen
       edges={['left', 'right', 'top']}
-      style={backgrounds.backgroundSecondary}
+      style={backgrounds.backgroundPrimary}
     >
       <ScrollView
         contentContainerStyle={[
           gutters.paddingHorizontal_24,
-          gutters.paddingBottom_24,
+          gutters.paddingBottom_32,
+          gutters.paddingTop_16,
+          { flexGrow: 1, gap: 16 },
         ]}
       >
-        <Text
-          accessibilityRole="header"
-          color="primary"
-          style={[gutters.paddingVertical_15, styles.title]}
-          variant="headingBrand"
-        >
-          {t('navigation_tabs.history')}
+        <ScreenHeader title={t('main_flow.history.title')} />
+
+        <Text color="textSupporting" variant="bodySmall">
+          {t('main_flow.history.summary')}
         </Text>
 
-        <View style={[gutters.marginTop_23, gutters.gap_6]}>
-          <Text style={styles.heading} variant="headingSecondary">
-            {t('screen_history.heading')}
-          </Text>
-          <Text
-            color="textSecondary"
-            style={styles.intro}
-            variant="bodySecondary"
-          >
-            {t('screen_history.intro')}
-          </Text>
-        </View>
-
-        <Text
-          accessibilityRole="header"
-          style={[gutters.marginTop_24, styles.sectionTitle]}
-          variant="headingTertiary"
-        >
-          {t('screen_history.recentUpdates')}
-        </Text>
-
-        <View style={gutters.marginTop_20}>
-          {ENTRIES.map(({ icon, iconColor, id }, index) => (
-            <TimelineRow
-              connectsToNext={index < ENTRIES.length - 1}
-              detail={t(`screen_history.entries.${id}.detail`)}
-              icon={icon}
-              iconColor={iconColor}
-              key={id}
-              time={t(`screen_history.entries.${id}.time`)}
-              title={t(`screen_history.entries.${id}.title`)}
-              trailingIcon="chevron-right"
+        <View style={[gutters.gap_4, { flexDirection: 'row' }]}>
+          {FILTERS.map((value) => (
+            <Chip
+              key={value}
+              label={t(
+                value === 'all'
+                  ? 'main_flow.history.filters.all'
+                  : `main_flow.history.filters.${value}`,
+              )}
+              onPress={() => {
+                setFilter(value);
+              }}
+              selected={filter === value}
+              testID={`history-filter-${value}`}
             />
           ))}
         </View>
 
-        <View
-          style={[
-            layout.row,
-            layout.itemsCenter,
-            layout.justifyCenter,
-            gutters.gap_5,
-            gutters.marginTop_21,
-          ]}
-        >
-          <Lucide
-            accessible={false}
-            color={colors.textSecondary}
-            importantForAccessibility="no"
-            name="shield-check"
-            size={SHIELD_SIZE}
+        {groups.length === 0 ? (
+          <EmptyState
+            description={t('main_flow.empty.historyBody')}
+            illustration={
+              <AssetByVariant
+                accessible={false}
+                path="calm-timeline"
+                resizeMode="contain"
+                style={{ height: EMPTY_HEIGHT, width: EMPTY_WIDTH }}
+              />
+            }
+            title={t('main_flow.empty.historyTitle')}
           />
-          <Text
-            color="textSecondary"
-            style={styles.privacyNote}
-            variant="captionPrimary"
-          >
-            {t('screen_history.privacyNote')}
-          </Text>
-        </View>
+        ) : (
+          groups.map((group) => (
+            <View key={group.id} style={gutters.gap_4}>
+              <SectionHeader
+                title={t(`main_flow.history.groups.${group.id}`)}
+              />
+              <Card style={{ gap: 0, padding: 16 }}>
+                {group.entries.map((entry, index) => (
+                  <AuditLogRow
+                    connectsToNext={index < group.entries.length - 1}
+                    entry={entry}
+                    key={entry.id}
+                  />
+                ))}
+              </Card>
+            </View>
+          ))
+        )}
+
+        <View style={{ flexGrow: 1 }} />
+        <InfoNote icon="shield-check" message={t('main_flow.settings.info')} />
       </ScrollView>
     </SafeScreen>
   );

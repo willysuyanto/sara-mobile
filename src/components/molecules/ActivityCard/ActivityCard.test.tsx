@@ -1,26 +1,44 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
 import ActivityCard from './ActivityCard';
 
 describe('ActivityCard', () => {
-  it('marks a completed activity as done', () => {
-    render(<ActivityCard done time="09.00" title="Review materi APPL" />, {
-      wrapper: TestAppWrapper,
-    });
-
-    expect(screen.getByText('Selesai')).toBeTruthy();
-    expect(screen.getByText('check')).toBeTruthy();
-  });
-
-  it('marks a pending activity as scheduled and shows its reminder', () => {
+  it('renders a scheduled activity with its reminder', () => {
     render(<ActivityCard reminded time="13.00" title="Meeting kelompok" />, {
       wrapper: TestAppWrapper,
     });
 
-    expect(screen.getByText('Terjadwal')).toBeTruthy();
-    expect(screen.getByText('bell')).toBeTruthy();
-    expect(screen.queryByText('check')).toBeNull();
+    expect(screen.getByText('Meeting kelompok')).toBeOnTheScreen();
+    expect(screen.getByText('13.00')).toBeOnTheScreen();
+    expect(screen.getByText('bell')).toBeOnTheScreen();
+  });
+
+  it('renders a completed activity with strikethrough', () => {
+    render(<ActivityCard done time="09.00" title="Review materi APPL" />, {
+      wrapper: TestAppWrapper,
+    });
+
+    expect(screen.getByText('Review materi APPL')).toHaveStyle({
+      textDecorationLine: 'line-through',
+    });
+    expect(screen.getByText('check')).toBeOnTheScreen();
+  });
+
+  it('exposes the checkbox toggle', () => {
+    const onToggle = jest.fn();
+    render(
+      <ActivityCard
+        onToggle={onToggle}
+        time="13.00"
+        title="Meeting kelompok"
+      />,
+      { wrapper: TestAppWrapper },
+    );
+
+    fireEvent.press(screen.getByTestId('activity-checkbox'));
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 });

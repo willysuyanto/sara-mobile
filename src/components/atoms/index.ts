@@ -4,6 +4,7 @@ export { default as Badge } from './Badge/Badge';
 export { default as BrandLogo } from './BrandLogo/BrandLogo';
 export { default as BrandSymbol } from './BrandSymbol/BrandSymbol';
 export { default as Button } from './Button/Button';
+export { default as CarouselIndicator } from './CarouselIndicator/CarouselIndicator';
 export { default as Chip } from './Chip/Chip';
 export { default as IconButton } from './IconButton/IconButton';
 export { default as IconByVariant } from './IconByVariant/IconByVariant';

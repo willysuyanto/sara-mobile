@@ -1,21 +1,24 @@
+import type { ReactNode } from 'react';
+
 import { View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { BrandLogo } from '@/components/atoms';
-import Avatar from '@/components/atoms/Avatar/Avatar';
 
-type Properties = { readonly initials?: string };
+type Properties = {
+  readonly trailing?: ReactNode;
+};
 
-function AppBar({ initials = 'A' }: Properties) {
+function BrandHeader({ trailing = undefined }: Properties) {
   const { layout } = useTheme();
 
   return (
     <View style={[layout.row, layout.itemsCenter, layout.justifyBetween]}>
-      <BrandLogo />
-      <Avatar initials={initials} />
+      <BrandLogo size="sm" />
+      {trailing}
     </View>
   );
 }
 
-export default AppBar;
+export default BrandHeader;

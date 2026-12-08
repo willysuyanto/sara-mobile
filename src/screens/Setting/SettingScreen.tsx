@@ -1,17 +1,8 @@
 import type { PermissionStatus } from 'react-native-permissions';
 
-import { Lucide } from '@react-native-vector-icons/lucide/static';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Alert, AppState, ScrollView, View } from 'react-native';
 import {
   checkNotifications,
   openSettings,
@@ -19,88 +10,32 @@ import {
   RESULTS,
 } from 'react-native-permissions';
 
+import { useI18n } from '@/hooks';
 import { useSession } from '@/hooks/domain/auth/session';
+import { SupportedLanguages } from '@/hooks/language/schema';
 import { useTheme } from '@/theme';
 
-import { Text } from '@/components/atoms';
+import { Button, Text } from '@/components/atoms';
+import {
+  Card,
+  InfoNote,
+  InlineToggleRow,
+  ProfileCard,
+  ScreenHeader,
+  SettingsRow,
+} from '@/components/molecules';
 import { SafeScreen } from '@/components/templates';
 
-const ICON_SIZE = 18;
-const SMALL_ICON_SIZE = 16;
-const PRESSED_OPACITY = 0.85;
-
-const styles = StyleSheet.create({
-  avatar: { height: 46, width: 46 },
-  brand: { fontSize: 18, lineHeight: 27 },
-  heading: { fontSize: 25, lineHeight: 37.5 },
-  intro: { lineHeight: 21 },
-  note: { lineHeight: 18 },
-  profile: { minHeight: 88 },
-  row: { minHeight: 73 },
-  rowTitle: { fontWeight: '500' },
-  signOut: { minHeight: 48 },
-  title: { fontSize: 20, lineHeight: 30 },
-});
-
-function SettingRow({
-  busy = false,
-  detail,
-  icon,
-  onPress = undefined,
-  title,
-}: {
-  readonly busy?: boolean;
-  readonly detail: string;
-  readonly icon: 'bell' | 'shield-check';
-  readonly onPress?: () => void;
-  readonly title: string;
-}) {
-  const { backgrounds, borders, colors, gutters, layout } = useTheme();
-  const disabled = busy || !onPress;
-
-  return (
-    <Pressable
-      accessibilityLabel={`${title}. ${detail}`}
-      accessibilityRole="button"
-      accessibilityState={{ busy, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        layout.row,
-        layout.itemsCenter,
-        gutters.gap_14,
-        gutters.paddingVertical_12,
-        pressed && backgrounds.surfaceCard,
-        {
-          borderBottomColor: colors.borderPrimary,
-          borderBottomWidth: borders.w_1.borderWidth,
-        },
-      ]}
-    >
-      <Lucide
-        accessible={false}
-        color={colors.textAccent}
-        name={icon}
-        size={ICON_SIZE}
-      />
-      <View style={[layout.flex_1, gutters.gap_5]}>
-        <Text style={styles.rowTitle} variant="bodySecondary">
-          {title}
-        </Text>
-        <Text color="textSecondary" variant="captionPrimary">
-          {detail}
-        </Text>
-      </View>
-      <Lucide
-        accessible={false}
-        color={colors.iconMuted}
-        name="chevron-right"
-        size={SMALL_ICON_SIZE}
-      />
-    </Pressable>
-  );
-}
+const THEME_OPTIONS = [
+  { labelKey: 'main_flow.settings.light', value: 'default' },
+  { labelKey: 'main_flow.settings.dark', value: 'dark' },
+] as const;
+const LANGUAGE_OPTIONS = [
+  { label: 'ID', value: SupportedLanguages.ID_ID },
+  { label: 'EN', value: SupportedLanguages.EN_EN },
+] as const;
+const DIVIDER_HEIGHT = 1;
+const DIVIDER_INSET = 16;
 
 function SettingScreen({
   isSigningOut = false,
@@ -109,8 +44,9 @@ function SettingScreen({
   readonly isSigningOut?: boolean;
   readonly onSignOut: () => void;
 }) {
-  const { t } = useTranslation();
-  const { backgrounds, borders, colors, gutters, layout } = useTheme();
+  const { i18n, t } = useTranslation();
+  const { backgrounds, changeTheme, colors, gutters, variant } = useTheme();
+  const { changeLanguage } = useI18n();
   const user = useSession(({ session }) =>
     session.status === 'signedIn' ? session.user : undefined,
   );
@@ -121,7 +57,17 @@ function SettingScreen({
   const permissionOperation = useRef(false);
   const enabled =
     permission === RESULTS.GRANTED || permission === RESULTS.LIMITED;
-  const signOut = t('screen_settings.signOut');
+  const name = user?.name ?? t('main_flow.settings.profileFallbackName');
+  const email = user?.email ?? t('main_flow.settings.profileFallbackEmail');
+  const initials = name.slice(0, 1).toUpperCase();
+  const language =
+    i18n.language === (SupportedLanguages.EN_EN as string)
+      ? SupportedLanguages.EN_EN
+      : SupportedLanguages.ID_ID;
+
+  const showUnavailable = () => {
+    Alert.alert(t('main_flow.common.unavailable'));
+  };
 
   const refreshPermission = useCallback(async () => {
     if (permissionOperation.current) return;
@@ -211,99 +157,45 @@ function SettingScreen({
       ? 'disabled'
       : permission;
 
+  const confirmSignOut = () => {
+    Alert.alert(
+      t('screen_settings.signOutTitle'),
+      t('screen_settings.signOutMessage'),
+      [
+        { style: 'cancel', text: t('screen_settings.cancel') },
+        {
+          onPress: onSignOut,
+          style: 'destructive',
+          text: t('screen_settings.signOutConfirm'),
+        },
+      ],
+    );
+  };
+
   return (
     <SafeScreen
       edges={['left', 'right', 'top']}
-      style={backgrounds.backgroundSecondary}
+      style={backgrounds.backgroundPrimary}
     >
       <ScrollView
         contentContainerStyle={[
           gutters.paddingHorizontal_24,
-          gutters.paddingBottom_24,
-          { flexGrow: 1 },
+          gutters.paddingBottom_32,
+          gutters.paddingTop_16,
+          { flexGrow: 1, gap: 16 },
         ]}
       >
-        <Text
-          accessibilityRole="header"
-          color="primary"
-          style={[gutters.paddingVertical_15, styles.title]}
-          variant="headingBrand"
-        >
-          {t('navigation_tabs.settings')}
-        </Text>
+        <ScreenHeader title={t('main_flow.settings.title')} />
 
-        <View style={[gutters.marginTop_23, gutters.gap_6]}>
-          <Text
-            accessibilityRole="header"
-            style={styles.heading}
-            variant="headingSecondary"
-          >
-            {t('screen_settings.heading')}
-          </Text>
-          <Text
-            color="textSecondary"
-            style={styles.intro}
-            variant="bodySecondary"
-          >
-            {t('screen_settings.intro')}
-          </Text>
-        </View>
+        <ProfileCard
+          email={email}
+          initials={initials}
+          name={name}
+          onEdit={showUnavailable}
+        />
 
-        <View
-          style={[
-            styles.profile,
-            layout.row,
-            layout.itemsCenter,
-            backgrounds.surfaceCard,
-            borders.rounded_16,
-            borders.w_1,
-            gutters.marginTop_22,
-            gutters.padding_15,
-            gutters.gap_14,
-            { borderColor: colors.borderPrimary },
-          ]}
-        >
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[
-              styles.avatar,
-              borders.rounded_100,
-              borders.w_1,
-              backgrounds.surfacePrimary,
-              { borderColor: colors.borderPrimary, padding: 2 },
-            ]}
-          >
-            <View
-              style={[
-                layout.flex_1,
-                layout.itemsCenter,
-                layout.justifyCenter,
-                borders.rounded_100,
-                backgrounds.secondaryBackground,
-              ]}
-            >
-              <Text color="textAccent" variant="labelPrimary">
-                {user?.name.slice(0, 1).toUpperCase()}
-              </Text>
-            </View>
-          </View>
-          <View style={[layout.flex_1, gutters.gap_7]}>
-            <Text variant="titlePrimary">{user?.name}</Text>
-            <Text color="textSecondary" variant="captionPrimary">
-              {user?.email}
-            </Text>
-          </View>
-          <Lucide
-            accessible={false}
-            color={colors.iconMuted}
-            name="shield-check"
-            size={ICON_SIZE}
-          />
-        </View>
-
-        <View style={gutters.marginTop_22}>
-          <SettingRow
+        <Card style={{ gap: 0, overflow: 'hidden', padding: 0 }}>
+          <SettingsRow
             busy={isRequesting || permission === 'checking'}
             detail={t(`screen_settings.notifications.${notificationStatus}`)}
             icon="bell"
@@ -314,97 +206,81 @@ function SettingScreen({
                     void handleNotificationPress();
                   }
             }
-            title={t('screen_settings.notificationPermission')}
+            title={t('main_flow.settings.notifications')}
           />
-          <SettingRow
-            detail={t('screen_settings.privateSessionDetail')}
+          <View
+            style={{
+              backgroundColor: colors.borderSubtle,
+              height: DIVIDER_HEIGHT,
+              marginLeft: DIVIDER_INSET,
+            }}
+          />
+          <SettingsRow
+            detail={t('main_flow.settings.securityDetail')}
             icon="shield-check"
-            title={t('screen_settings.privateSession')}
+            onPress={showUnavailable}
+            title={t('main_flow.settings.security')}
           />
-        </View>
-
-        <View
-          style={[
-            layout.row,
-            backgrounds.surfaceCard,
-            borders.rounded_12,
-            gutters.gap_10,
-            gutters.marginTop_23,
-            gutters.padding_14,
-          ]}
-        >
-          <Lucide
-            accessible={false}
-            color={colors.iconMuted}
-            name="info"
-            size={SMALL_ICON_SIZE}
+          <View
+            style={{
+              backgroundColor: colors.borderSubtle,
+              height: DIVIDER_HEIGHT,
+              marginLeft: DIVIDER_INSET,
+            }}
           />
-          <Text
-            color="textSecondary"
-            style={[layout.flex_1, styles.note]}
-            variant="captionPrimary"
-          >
-            {t('screen_settings.prototypeNote')}
-          </Text>
-        </View>
+          <InlineToggleRow
+            detail={
+              variant === 'dark'
+                ? t('main_flow.settings.dark')
+                : t('main_flow.settings.light')
+            }
+            icon="sun"
+            onChange={changeTheme}
+            options={THEME_OPTIONS.map((option) => ({
+              label: t(option.labelKey),
+              value: option.value,
+            }))}
+            title={t('main_flow.settings.appearance')}
+            value={variant}
+          />
+          <View
+            style={{
+              backgroundColor: colors.borderSubtle,
+              height: DIVIDER_HEIGHT,
+              marginLeft: DIVIDER_INSET,
+            }}
+          />
+          <InlineToggleRow
+            detail={t('main_flow.settings.languageDetail')}
+            icon="globe"
+            onChange={changeLanguage}
+            options={LANGUAGE_OPTIONS}
+            title={t('main_flow.settings.language')}
+            value={language}
+          />
+        </Card>
 
-        <Pressable
-          accessibilityLabel={signOut}
-          accessibilityRole="button"
-          accessibilityState={{ busy: isSigningOut, disabled: isSigningOut }}
-          disabled={isSigningOut}
-          onPress={() => {
-            Alert.alert(
-              t('screen_settings.signOutTitle'),
-              t('screen_settings.signOutMessage'),
-              [
-                { style: 'cancel', text: t('screen_settings.cancel') },
-                {
-                  onPress: onSignOut,
-                  style: 'destructive',
-                  text: t('screen_settings.signOutConfirm'),
-                },
-              ],
-            );
-          }}
-          style={({ pressed }) => [
-            styles.signOut,
-            layout.itemsCenter,
-            layout.justifyCenter,
-            backgrounds.secondaryBackground,
-            borders.rounded_10,
-            borders.w_1,
-            gutters.marginTop_23,
-            gutters.padding_8,
-            { borderColor: colors.borderPrimary },
-            pressed && { opacity: PRESSED_OPACITY },
-          ]}
-        >
-          {isSigningOut ? (
-            <ActivityIndicator color={colors.textAccent} />
-          ) : (
-            <Text color="textAccent" variant="labelButton">
-              {signOut}
-            </Text>
-          )}
-        </Pressable>
+        <InfoNote message={t('main_flow.settings.info')} />
 
-        <View
-          style={[
-            layout.flex_1,
-            layout.itemsCenter,
-            layout.justifyEnd,
-            gutters.gap_6,
-            gutters.paddingTop_32,
-          ]}
+        <View style={{ flexGrow: 1 }} />
+
+        <Button
+          fullWidth
+          label={t('main_flow.settings.signOut')}
+          loading={isSigningOut}
+          onPress={confirmSignOut}
+          shape="pill"
+          size="lg"
+          variant="destructive"
+        />
+
+        <Text
+          color="textMuted"
+          style={{ textAlign: 'center' }}
+          variant="caption"
         >
-          <Text color="brandLogo" style={styles.brand} variant="titlePrimary">
-            SARA
-          </Text>
-          <Text color="textSecondary" variant="captionSmall">
-            {t('screen_settings.prototypeVersion')}
-          </Text>
-        </View>
+          {t('main_flow.settings.version')}
+        </Text>
       </ScrollView>
     </SafeScreen>
   );

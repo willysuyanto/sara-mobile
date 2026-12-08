@@ -40,14 +40,16 @@ describe('SettingScreen', () => {
     });
 
     const row = await screen.findByRole('button', {
-      name: 'Izin notifikasi. Belum aktif',
+      name: 'Notifikasi & pengingat. Belum aktif',
     });
     expect(requestPermission).not.toHaveBeenCalled();
     expect(openDeviceSettings).not.toHaveBeenCalled();
     fireEvent.press(row);
     expect(requestPermission).toHaveBeenCalledWith(['alert', 'badge', 'sound']);
     fireEvent.press(
-      await screen.findByRole('button', { name: 'Izin notifikasi. Aktif' }),
+      await screen.findByRole('button', {
+        name: 'Notifikasi & pengingat. Aktif',
+      }),
     );
     expect(openDeviceSettings).toHaveBeenCalledWith('notifications');
   });
@@ -64,7 +66,7 @@ describe('SettingScreen', () => {
 
     fireEvent.press(
       await screen.findByRole('button', {
-        name: 'Izin notifikasi. Belum aktif',
+        name: 'Notifikasi & pengingat. Belum aktif',
       }),
     );
     await waitFor(() => {
@@ -97,13 +99,26 @@ describe('SettingScreen', () => {
     );
     expect(
       await screen.findByRole('button', {
-        name: 'Izin notifikasi. Tidak tersedia di perangkat ini',
+        name: 'Notifikasi & pengingat. Tidak tersedia di perangkat ini',
       }),
     ).toBeDisabled();
     expect(requestPermission).not.toHaveBeenCalled();
   });
 
-  it('keeps the private session informational and only signs out after confirmation', async () => {
+  it('switches the theme from the inline toggle', async () => {
+    render(<SettingScreen onSignOut={jest.fn()} />, {
+      wrapper: TestAppWrapper,
+    });
+    await screen.findByText('Notifikasi & pengingat');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Gelap' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Gelap', selected: true }),
+    ).toBeOnTheScreen();
+  });
+
+  it('only signs out after confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const onSignOut = jest.fn();
     render(<SettingScreen onSignOut={onSignOut} />, {
@@ -111,9 +126,6 @@ describe('SettingScreen', () => {
     });
     await screen.findByText('Belum aktif');
 
-    expect(
-      screen.getByRole('button', { name: /sesi pribadi/i }),
-    ).toBeDisabled();
     fireEvent.press(screen.getByRole('button', { name: 'Keluar dari akun' }));
     expect(alert).toHaveBeenCalledWith(
       'Keluar dari akun?',

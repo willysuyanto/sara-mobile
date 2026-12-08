@@ -196,6 +196,179 @@
       "signOutMessage": "Kamu perlu masuk lagi untuk mengakses akunmu.",
       "signOutTitle": "Keluar dari akun?"
     },
+    "main_flow": {
+      "common": {
+        "addActivity": "Tambah aktivitas",
+        "editProfile": "Edit profil",
+        "openActivity": "Buka aktivitas",
+        "seeAll": "Lihat semua",
+        "unavailable": "Belum tersedia."
+      },
+      "dashboard": {
+        "activityFallback": "Aktivitas SARA",
+        "greeting": "Selamat pagi",
+        "greetingWithName": "Selamat pagi, {{name}}",
+        "inHours": "Dalam {{count}} jam",
+        "inMinutes": "Dalam {{count}} menit",
+        "loadErrorBody": "Periksa koneksi lalu coba lagi.",
+        "loadErrorTitle": "Dashboard belum bisa dimuat",
+        "overdue": "Terlambat",
+        "privacyNote": "Hanya kamu yang melihat aktivitas ini.",
+        "retry": "Coba lagi",
+        "rhythmProgress": "{{done}}/{{total}} minggu ini",
+        "rhythmSummary": "{{remaining}} tersisa · {{done}} hari teratur",
+        "rhythmTitle": "Ritme minggu ini",
+        "spotlightBody": "Ketik bebas—SARA ubah jadi jadwal rapi untuk kamu tinjau.",
+        "spotlightCta": "Mulai tulis rencana",
+        "spotlightEyebrow": "ASISTEN SARA",
+        "spotlightTitle": "Tulis rencana dengan SARA",
+        "today": "Hari ini",
+        "unscheduled": "Belum dijadwalkan",
+        "upcoming": "Akan datang",
+        "upcomingStatus": "Akan datang"
+      },
+      "upcoming": {
+        "meeting": {
+          "meta": "Hari ini · 13.00 WIB",
+          "status": "Dalam 2 jam",
+          "subtitle": "Diskusi progres & pembagian tugas",
+          "title": "Meeting kelompok"
+        },
+        "network": {
+          "meta": "Hari ini · 16.00 WIB",
+          "status": "Sore ini",
+          "subtitle": "Lengkapi laporan praktikum modul 4",
+          "title": "Kerjakan tugas jaringan"
+        }
+      },
+      "weekdays": {
+        "fri": "Jum",
+        "mon": "Sen",
+        "sat": "Sab",
+        "sun": "Min",
+        "thu": "Kam",
+        "tue": "Sel",
+        "wed": "Rab"
+      },
+      "activity": {
+        "filters": {
+          "all": "Semua",
+          "done": "Selesai",
+          "today": "Hari ini",
+          "upcoming": "Mendatang"
+        },
+        "groups": {
+          "today": "Hari ini · 7 Okt",
+          "upcoming": "Akan datang"
+        },
+        "items": {
+          "algorithms": {
+            "meta": "8 Okt · 10.00",
+            "title": "Belajar algoritma"
+          },
+          "meeting": {
+            "meta": "13.00",
+            "title": "Meeting kelompok"
+          },
+          "network": {
+            "meta": "16.00",
+            "title": "Kerjakan tugas jaringan"
+          },
+          "report": {
+            "meta": "9 Okt · 15.00",
+            "title": "Submit laporan"
+          }
+        },
+        "summary": "{{today}} hari ini · {{upcoming}} akan datang",
+        "title": "Aktivitas"
+      },
+      "history": {
+        "actions": {
+          "completed": "Selesai",
+          "reminder": "Pengingat",
+          "rescheduled": "Digeser",
+          "scheduled": "Dijadwalkan"
+        },
+        "actor": {
+          "sara": "Agen SARA",
+          "user": "Kamu"
+        },
+        "entries": {
+          "algorithms": {
+            "detail": "Disusun dari chat · Kam 19.00 · Pengingat 30 mnt",
+            "time": "09.45",
+            "title": "Belajar algoritma"
+          },
+          "design": {
+            "detail": "Dipindah 13.00 → 14.30 (hindari bentrok)",
+            "time": "08.20",
+            "title": "Review desain bersama tim"
+          },
+          "meeting": {
+            "detail": "Pengingat diubah 15 mnt → 45 mnt sebelum",
+            "time": "19.30",
+            "title": "Meeting kelompok"
+          },
+          "review": {
+            "detail": "Ditandai selesai secara manual oleh kamu",
+            "time": "09.12",
+            "title": "Review materi APPL"
+          }
+        },
+        "filters": {
+          "all": "Semua (4)",
+          "sara": "Agen SARA (2)",
+          "user": "Kamu (2)"
+        },
+        "groups": {
+          "today": "Hari ini · 7 Okt",
+          "yesterday": "Kemarin · 6 Okt"
+        },
+        "summary": "Jejak audit perubahan jadwal oleh kamu & SARA",
+        "title": "Riwayat"
+      },
+      "planner": {
+        "placeholder": "Tulis rencanamu untuk SARA...",
+        "role": "Asisten SARA",
+        "subtitle": "Tulis, ucapkan, atau kirim berkas—SARA susun jadi jadwal.",
+        "suggestions": {
+          "meeting": "Rapat kelompok hari ini jam 13.00",
+          "photo": "Ambil jadwal dari foto catatan kuliah",
+          "review": "Belajar algoritma besok jam 10.00"
+        },
+        "suggestionsHeading": "COBA MULAI DENGAN",
+        "title": "Ceritakan rencanamu",
+        "trust": "Jadwal selalu kamu tinjau sebelum disimpan."
+      },
+      "settings": {
+        "appearance": "Tampilan",
+        "appearanceDetail": "Tema terang",
+        "dark": "Gelap",
+        "info": "Data aktivitasmu tersimpan aman dan hanya terlihat olehmu.",
+        "language": "Bahasa",
+        "languageDetail": "Bahasa Indonesia",
+        "light": "Terang",
+        "notifications": "Notifikasi & pengingat",
+        "notificationsDetail": "Belum aktif",
+        "profileFallbackEmail": "adi@email.com",
+        "profileFallbackName": "Adi Pratama",
+        "security": "Keamanan akun",
+        "securityDetail": "Email terverifikasi · Kata sandi",
+        "signOut": "Keluar dari akun",
+        "title": "Pengaturan",
+        "version": "SARA · v1.0"
+      },
+      "empty": {
+        "activityBody": "Tambahkan aktivitas pertamamu untuk mulai mengatur hari.",
+        "activityTitle": "Belum ada aktivitas",
+        "historyBody": "Perubahan jadwal oleh kamu dan SARA akan muncul di sini.",
+        "historyTitle": "Belum ada riwayat",
+        "rhythmBody": "Selesaikan aktivitas untuk melihat ritme mingguanmu.",
+        "rhythmTitle": "Belum ada ritme minggu ini",
+        "upcomingBody": "Aktivitas baru akan muncul di sini.",
+        "upcomingTitle": "Belum ada jadwal mendatang"
+      }
+    },
     "screen_placeholder": {
       "body": "Layar ini sedang disiapkan dan akan segera hadir.",
       "title": "Segera hadir"

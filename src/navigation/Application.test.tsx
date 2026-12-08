@@ -5,7 +5,9 @@ import { getGenericPassword, setGenericPassword } from 'react-native-keychain';
 
 import { AuthApiError, AuthServices } from '@/hooks/domain/auth/authService';
 import { useSession } from '@/hooks/domain/auth/session';
+import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
 
+import { dashboardOverviewFixture } from '@/tests/fixtures/dashboardOverview';
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
 import ApplicationNavigator from './Application';
@@ -14,6 +16,11 @@ jest.mock('@/services/instance', () => ({
   getApiBaseUrl: () => Promise.resolve('https://sara.example.test/api'),
 }));
 
+jest.mock('@/hooks/domain/dashboard/dashboardService', () => ({
+  DashboardServices: { overview: jest.fn() },
+}));
+
+const overview = jest.mocked(DashboardServices.overview);
 const token = 'test-token';
 const REFRESH_TOKEN_LENGTH = 64;
 const refreshToken = 'a'.repeat(REFRESH_TOKEN_LENGTH);
@@ -35,9 +42,11 @@ const credentials: UserCredentials = {
   username: 'https://sara.example.test/api',
 };
 const UNAUTHORIZED = 401;
+const ELEMENT_TIMEOUT = 5000;
 
 beforeEach(() => {
   useSession.setState(useSession.getInitialState());
+  overview.mockResolvedValue(dashboardOverviewFixture);
 });
 
 afterEach(() => {
@@ -59,7 +68,9 @@ it('opens the dashboard when the saved token is valid', async () => {
   });
   render(<ApplicationNavigator />, { wrapper: TestAppWrapper });
 
-  expect(await screen.findByText('Selamat pagi, Jane Doe')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Jane Doe', {}, { timeout: ELEMENT_TIMEOUT }),
+  ).toBeOnTheScreen();
 });
 
 it('opens the dashboard after sign-in and secure token storage', async () => {
@@ -82,7 +93,9 @@ it('opens the dashboard after sign-in and secure token storage', async () => {
   fireEvent.press(screen.getByTestId('login-remember'));
   fireEvent.press(screen.getByTestId('login-submit'));
 
-  expect(await screen.findByText('Selamat pagi, Jane Doe')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Jane Doe', {}, { timeout: ELEMENT_TIMEOUT }),
+  ).toBeOnTheScreen();
 });
 
 it('opens Login instead of the dashboard if the saved token has expired', async () => {

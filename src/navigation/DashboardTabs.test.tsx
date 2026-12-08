@@ -11,14 +11,21 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/hooks/domain/auth/session';
+import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
 import { Paths } from '@/navigation/paths';
 import type { RootStackParamList } from '@/navigation/types';
 
+import { dashboardOverviewFixture } from '@/tests/fixtures/dashboardOverview';
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
 import DashboardTabs from './DashboardTabs';
 
+jest.mock('@/hooks/domain/dashboard/dashboardService', () => ({
+  DashboardServices: { overview: jest.fn() },
+}));
+
 const Stack = createStackNavigator<RootStackParamList>();
+const overview = jest.mocked(DashboardServices.overview);
 
 const renderTabs = () =>
   render(
@@ -34,6 +41,7 @@ const renderTabs = () =>
 
 describe('DashboardTabs', () => {
   beforeEach(() => {
+    overview.mockResolvedValue(dashboardOverviewFixture);
     useSession.setState({
       session: {
         status: 'signedIn',
@@ -113,9 +121,7 @@ describe('DashboardTabs', () => {
       screen.getByRole('tab', { name: 'SARA', selected: true }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText(
-        'Misalnya, belajar algoritma besok jam 10 pagi',
-      ),
+      screen.getByPlaceholderText('Tulis rencanamu untuk SARA...'),
     ).toBeOnTheScreen();
   });
 
@@ -127,6 +133,8 @@ describe('DashboardTabs', () => {
     expect(
       screen.getByRole('tab', { name: 'Riwayat', selected: true }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Terakhir diperbarui')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Jejak audit perubahan jadwal oleh kamu & SARA'),
+    ).toBeOnTheScreen();
   });
 });

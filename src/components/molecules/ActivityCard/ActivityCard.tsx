@@ -1,158 +1,111 @@
 import { Lucide } from '@react-native-vector-icons/lucide/static';
-import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { Text } from '@/components/atoms';
 
-const BELL_ICON_SIZE = 13;
-const CHEVRON_SIZE = 16;
-const CHECK_SIZE = 12;
-const CHECK_BOX_SIZE = 24;
-const CHIP_DOT_SIZE = 3;
-const CHIP_PADDING_HORIZONTAL = 6;
-const CHIP_PADDING_VERTICAL = 3;
-const SPACIOUS_MIN_HEIGHT = 111;
-
 type Properties = {
   readonly done?: boolean;
   readonly onPress?: () => void;
+  readonly onToggle?: () => void;
   readonly reminded?: boolean;
-  readonly spacious?: boolean;
   readonly time: string;
   readonly title: string;
 };
 
-/**
- * One row of the day agenda: completion checkbox, title, time (with an optional
- * reminder bell) and a status chip.
- */
+const CHECKBOX_SIZE = 24;
+const CHECK_SIZE = 14;
+const META_ICON_SIZE = 16;
+const CHECKBOX_BORDER = 1.5;
+const TOGGLE_HIT_SLOP = 8;
+const CHEVRON_SIZE = 20;
+
 function ActivityCard({
   done = false,
   onPress = undefined,
+  onToggle = undefined,
   reminded = false,
-  spacious = false,
   time,
   title,
 }: Properties) {
-  const { t } = useTranslation();
   const { borders, colors, gutters, layout } = useTheme();
-
-  const titleColor = done ? 'textDisabled' : 'textPrimary';
-  const metaColor = done ? colors.textDisabled : colors.textSecondary;
-  const chipBackground = done ? colors.successBackground : colors.surfaceAccent;
-  const chipForeground = done ? colors.successForeground : colors.textAccent;
 
   return (
     <Pressable
       accessibilityLabel={title}
       accessibilityRole={onPress === undefined ? undefined : 'button'}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         layout.row,
+        layout.itemsCenter,
         gutters.gap_12,
-        gutters.paddingVertical_16,
-        gutters.paddingHorizontal_16,
-        borders.rounded_16,
-        spacious && { minHeight: SPACIOUS_MIN_HEIGHT },
+        gutters.padding_16,
         {
-          backgroundColor: done ? colors.surfaceNeutral : colors.surfacePrimary,
-          borderColor: colors.borderPrimary,
-          borderWidth: borders.w_1.borderWidth,
+          backgroundColor: pressed ? colors.bgSubtle : colors.bgSurface,
+          minHeight: 80,
         },
       ]}
     >
-      <View
+      <Pressable
+        accessibilityLabel={title}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        disabled={onToggle === undefined}
+        hitSlop={TOGGLE_HIT_SLOP}
+        onPress={onToggle}
         style={[
           layout.itemsCenter,
           layout.justifyCenter,
           borders.rounded_8,
-          spacious && gutters.marginTop_1,
           {
-            backgroundColor: done
-              ? colors.successBackground
-              : colors.surfacePrimary,
-            borderColor: colors.borderPrimary,
-            borderWidth: done ? 0 : borders.w_1.borderWidth,
-            height: CHECK_BOX_SIZE,
-            width: CHECK_BOX_SIZE,
+            backgroundColor: done ? colors.actionPrimary : colors.bgSurface,
+            borderColor: done ? colors.actionPrimary : colors.borderControl,
+            borderWidth: CHECKBOX_BORDER,
+            height: CHECKBOX_SIZE,
+            width: CHECKBOX_SIZE,
           },
         ]}
+        testID="activity-checkbox"
       >
         {done ? (
           <Lucide
-            color={colors.successForeground}
+            accessible={false}
+            color={colors.actionOnPrimary}
             name="check"
             size={CHECK_SIZE}
           />
         ) : undefined}
-      </View>
+      </Pressable>
 
-      <View style={[layout.flex_1, !spacious && gutters.gap_5]}>
+      <View style={[layout.flex_1, gutters.gap_4]}>
         <Text
-          color={titleColor}
-          style={[done && { textDecorationLine: 'line-through' }]}
+          color={done ? 'textMuted' : 'textPrimary'}
           variant={done ? 'completedItem' : 'heading4'}
         >
           {title}
         </Text>
-
-        <View
-          style={[
-            layout.row,
-            layout.itemsCenter,
-            gutters.gap_5,
-            spacious && gutters.marginTop_6,
-          ]}
-        >
-          <Lucide color={metaColor} name="clock" size={BELL_ICON_SIZE} />
-          <Text color={metaColor} variant="bodySmall">
+        <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
+          <Text color="textSupporting" variant="bodySmall">
             {time}
           </Text>
           {reminded ? (
-            <Lucide color={metaColor} name="bell" size={BELL_ICON_SIZE} />
+            <Lucide
+              accessible={false}
+              color={colors.textSupporting}
+              name="bell"
+              size={META_ICON_SIZE}
+            />
           ) : undefined}
         </View>
-
-        <View
-          style={[
-            layout.row,
-            layout.itemsCenter,
-            borders.rounded_5,
-            gutters.gap_4,
-            spacious && gutters.marginTop_14,
-            {
-              alignSelf: 'flex-start',
-              backgroundColor: chipBackground,
-              paddingHorizontal: CHIP_PADDING_HORIZONTAL,
-              paddingVertical: CHIP_PADDING_VERTICAL,
-            },
-          ]}
-        >
-          <View
-            style={[
-              borders.rounded_100,
-              {
-                backgroundColor: chipForeground,
-                height: CHIP_DOT_SIZE,
-                width: CHIP_DOT_SIZE,
-              },
-            ]}
-          />
-          <Text color={chipForeground} variant="labelStatus">
-            {done ? t('common_statusDone') : t('common_statusScheduled')}
-          </Text>
-        </View>
       </View>
 
-      <View style={spacious ? gutters.marginTop_3 : layout.justifyCenter}>
-        <Lucide
-          color={colors.textSecondary}
-          name="chevron-right"
-          size={CHEVRON_SIZE}
-        />
-      </View>
+      <Lucide
+        accessible={false}
+        color={colors.textMuted}
+        name="chevron-right"
+        size={CHEVRON_SIZE}
+      />
     </Pressable>
   );
 }

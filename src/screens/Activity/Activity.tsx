@@ -1,181 +1,170 @@
-import { Lucide } from '@react-native-vector-icons/lucide/static';
+import type { ActivityGroup as ActivityGroupData } from '@/mocks/mainFlow';
+
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { Text } from '@/components/atoms';
-import { ActivityCard } from '@/components/molecules';
+import { AssetByVariant, Button, Chip, Text } from '@/components/atoms';
+import {
+  ActivityGroup,
+  EmptyState,
+  ScreenHeader,
+  SectionHeader,
+} from '@/components/molecules';
 import { SafeScreen } from '@/components/templates';
 
-const CTA_PLUS_SIZE = 18;
-const HEADER_PLUS_SIZE = 20;
+import { activityGroups } from '@/mocks/mainFlow';
 
-// shortcut: match the Figma sample agenda until the activities API exists.
-const GROUPS = [
-  {
-    activities: [
-      { id: 'meeting', reminded: true },
-      { id: 'network', reminded: false },
-    ],
-    heading: 'today',
-  },
-  {
-    activities: [
-      { id: 'algorithms', reminded: false },
-      { id: 'report', reminded: true },
-    ],
-    heading: 'upcoming',
-  },
-] as const;
+type Filter = 'all' | 'done' | 'today' | 'upcoming';
 
-const styles = StyleSheet.create({
-  createButton: { minHeight: 48 },
-  date: { fontSize: 9, lineHeight: 14, paddingVertical: 2 },
-  heroTitle: { fontSize: 25, lineHeight: 37.5 },
-  intro: { lineHeight: 21 },
-  plusButton: { height: 40, width: 40 },
-  sectionTitle: { fontSize: 14, lineHeight: 21 },
-  title: { fontSize: 20, lineHeight: 30 },
-});
+type Properties = {
+  readonly data?: readonly ActivityGroupData[];
+};
 
-function Activity() {
+const FILTERS: readonly Filter[] = ['all', 'today', 'upcoming', 'done'];
+const EMPTY_HEIGHT = 144;
+const EMPTY_WIDTH = 256;
+
+function Activity({ data = activityGroups }: Properties) {
   const { t } = useTranslation();
-  const { backgrounds, borders, colors, gutters, layout } = useTheme();
-  const createLabel = t('screen_dashboard.agendaCta');
+  const { backgrounds, gutters } = useTheme();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [completed, setCompleted] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+
+  const isDone = (item: ActivityGroupData['items'][number]) =>
+    item.done || completed.has(item.id);
+
+  const todayCount =
+    data
+      .find((group) => group.id === 'today')
+      ?.items.filter((item) => !isDone(item)).length ?? 0;
+  const upcomingCount =
+    data
+      .find((group) => group.id === 'upcoming')
+      ?.items.filter((item) => !isDone(item)).length ?? 0;
+
+  const visibleGroups = data
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (filter === 'all') return true;
+        if (filter === 'done') return isDone(item);
+        if (filter === 'today') {
+          return group.id === 'today' && !isDone(item);
+        }
+        return group.id === 'upcoming' && !isDone(item);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const handleUnavailable = () => {
+    Alert.alert(t('main_flow.common.unavailable'));
+  };
+
+  const toggle = (id: string) => {
+    setCompleted((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   return (
     <SafeScreen
       edges={['left', 'right', 'top']}
-      style={backgrounds.backgroundSecondary}
+      style={backgrounds.backgroundPrimary}
     >
       <ScrollView
         contentContainerStyle={[
           gutters.paddingHorizontal_24,
-          gutters.paddingBottom_24,
+          gutters.paddingBottom_32,
+          gutters.paddingTop_16,
+          { flexGrow: 1, gap: 16 },
         ]}
       >
-        <View
-          style={[
-            layout.row,
-            layout.itemsCenter,
-            layout.justifyBetween,
-            gutters.gap_10,
-            gutters.paddingVertical_10,
-          ]}
+        <ScreenHeader
+          actionIcon="calendar-plus"
+          actionLabel={t('main_flow.common.addActivity')}
+          onAction={handleUnavailable}
+          title={t('main_flow.activity.title')}
+        />
+
+        <Text color="textSupporting" variant="bodySmall">
+          {t('main_flow.activity.summary', {
+            today: todayCount,
+            upcoming: upcomingCount,
+          })}
+        </Text>
+
+        <ScrollView
+          contentContainerStyle={[gutters.gap_4, { flexDirection: 'row' }]}
+          horizontal
+          showsHorizontalScrollIndicator={false}
         >
-          <Text
-            accessibilityRole="header"
-            color="primary"
-            style={[layout.flex_1, styles.title]}
-            variant="headingBrand"
-          >
-            {t('navigation_tabs.activities')}
-          </Text>
-          <Pressable
-            accessibilityLabel={createLabel}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            disabled
-            style={[
-              layout.itemsCenter,
-              layout.justifyCenter,
-              borders.rounded_13,
-              backgrounds.surfaceCard,
-              styles.plusButton,
-            ]}
-          >
-            <Lucide
-              color={colors.primary}
-              name="plus"
-              size={HEADER_PLUS_SIZE}
+          {FILTERS.map((value) => (
+            <Chip
+              key={value}
+              label={t(`main_flow.activity.filters.${value}`)}
+              onPress={() => {
+                setFilter(value);
+              }}
+              selected={filter === value}
+              testID={`activity-filter-${value}`}
             />
-          </Pressable>
-        </View>
+          ))}
+        </ScrollView>
 
-        <View style={[gutters.paddingTop_22, gutters.gap_6]}>
-          <Text style={styles.heroTitle} variant="headingSecondary">
-            {t('screen_activity.heading')}
-          </Text>
-          <Text
-            color="textSecondary"
-            style={styles.intro}
-            variant="bodySecondary"
-          >
-            {t('screen_activity.intro')}
-          </Text>
-        </View>
-
-        {GROUPS.map(({ activities, heading }) => (
-          <View key={heading} style={[gutters.marginTop_24, gutters.gap_12]}>
-            <View
-              style={
-                heading === 'today'
-                  ? [layout.row, layout.itemsCenter, gutters.gap_7]
-                  : undefined
-              }
-            >
-              <Text
-                accessibilityRole="header"
-                style={styles.sectionTitle}
-                variant="headingTertiary"
-              >
-                {t(`screen_activity.${heading}`)}
-              </Text>
-              {heading === 'today' ? (
-                <Text
-                  color="textSecondary"
-                  style={[
-                    backgrounds.surfaceNeutral,
-                    borders.rounded_4,
-                    gutters.paddingHorizontal_5,
-                    styles.date,
-                  ]}
-                  variant="captionPrimary"
-                >
-                  {t('screen_activity.todayDate')}
-                </Text>
-              ) : undefined}
-            </View>
-
-            {activities.map(({ id, reminded }) => (
-              <ActivityCard
-                key={id}
-                reminded={reminded}
-                spacious
-                time={t(`screen_activity.items.${id}.time`)}
-                title={t(`screen_activity.items.${id}.title`)}
+        {visibleGroups.length === 0 ? (
+          <EmptyState
+            description={t('main_flow.empty.activityBody')}
+            illustration={
+              <AssetByVariant
+                accessible={false}
+                path="activity-empty"
+                resizeMode="contain"
+                style={{ height: EMPTY_HEIGHT, width: EMPTY_WIDTH }}
               />
-            ))}
-          </View>
-        ))}
-
-        <Pressable
-          accessibilityLabel={createLabel}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: true }}
-          disabled
-          style={[
-            layout.row,
-            layout.itemsCenter,
-            layout.justifyCenter,
-            borders.rounded_10,
-            backgrounds.buttonPrimaryBackground,
-            gutters.gap_8,
-            gutters.marginTop_12,
-            gutters.padding_8,
-            styles.createButton,
-          ]}
-        >
-          <Lucide
-            color={colors.textOnPrimary}
-            name="plus"
-            size={CTA_PLUS_SIZE}
+            }
+            title={t('main_flow.empty.activityTitle')}
           />
-          <Text color="textOnPrimary" variant="labelButton">
-            {createLabel}
-          </Text>
-        </Pressable>
+        ) : (
+          visibleGroups.map((group) => (
+            <View key={group.id} style={gutters.gap_4}>
+              <SectionHeader
+                title={t(`main_flow.activity.groups.${group.id}`)}
+              />
+              <ActivityGroup
+                items={group.items.map((item) => ({
+                  done: isDone(item),
+                  id: item.id,
+                  reminded: item.reminded,
+                  time: t(`main_flow.activity.items.${item.id}.meta`),
+                  title: t(`main_flow.activity.items.${item.id}.title`),
+                }))}
+                onToggle={toggle}
+              />
+            </View>
+          ))
+        )}
+
+        <View style={{ flexGrow: 1 }} />
+
+        <Button
+          fullWidth
+          label={t('main_flow.common.addActivity')}
+          onPress={handleUnavailable}
+          shape="pill"
+          size="lg"
+          variant="primary"
+        />
       </ScrollView>
     </SafeScreen>
   );

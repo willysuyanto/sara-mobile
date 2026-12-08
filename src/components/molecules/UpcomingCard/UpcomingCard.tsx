@@ -3,29 +3,32 @@ import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { Text } from '@/components/atoms';
-
-const CHEVRON_SIZE = 16;
-const DAY_TILE_HEIGHT = 48;
-const DAY_TILE_WIDTH = 40;
+import { AssetByVariant, Text } from '@/components/atoms';
 
 type Properties = {
-  readonly day: string;
+  readonly emphasized?: boolean;
   readonly meta: string;
-  readonly month: string;
   readonly onPress?: () => void;
+  readonly reminded?: boolean;
+  readonly status: string;
+  readonly subtitle: string;
   readonly title: string;
 };
 
-/**
- * A dated entry of the upcoming list: month/day tile, title and a one-line
- * meta (weekday, time and timezone).
- */
+const CARD_WIDTH = 276;
+const CONTENT_WIDTH = 236;
+const ICON_SIZE = 16;
+const PRESSED_OPACITY = 0.9;
+const STATUS_PADDING_HORIZONTAL = 12;
+const STATUS_PADDING_VERTICAL = 4;
+
 function UpcomingCard({
-  day,
+  emphasized = false,
   meta,
-  month,
   onPress = undefined,
+  reminded = false,
+  status,
+  subtitle,
   title,
 }: Properties) {
   const { borders, colors, gutters, layout } = useTheme();
@@ -35,50 +38,111 @@ function UpcomingCard({
       accessibilityLabel={title}
       accessibilityRole={onPress === undefined ? undefined : 'button'}
       onPress={onPress}
-      style={[
-        layout.row,
-        layout.itemsCenter,
+      style={({ pressed }) => [
         gutters.gap_12,
-        gutters.padding_16,
-        borders.rounded_16,
+        borders.rounded_24,
+        gutters.padding_20,
         {
-          borderColor: colors.borderPrimary,
-          borderWidth: borders.w_1.borderWidth,
+          backgroundColor: emphasized ? colors.bgSubtle : colors.bgSurface,
+          borderColor: colors.borderSubtle,
+          borderWidth: emphasized ? 0 : 1,
+          minHeight: 160,
+          opacity: pressed ? PRESSED_OPACITY : 1,
+          overflow: 'hidden',
+          width: CARD_WIDTH,
         },
       ]}
     >
-      <View
-        style={[
-          layout.itemsCenter,
-          layout.justifyCenter,
-          borders.rounded_10,
-          {
-            backgroundColor: colors.surfaceCard,
-            height: DAY_TILE_HEIGHT,
-            width: DAY_TILE_WIDTH,
-          },
-        ]}
-      >
-        <Text color="textSecondary" variant="overlineSmall">
-          {month}
-        </Text>
-        <Text color="textSecondary" variant="labelPrimary">
-          {day}
+      {emphasized ? (
+        <AssetByVariant
+          accessible={false}
+          path="botanical-waves"
+          resizeMode="cover"
+          style={{
+            bottom: 0,
+            height: 132,
+            left: 0,
+            opacity: 0.45,
+            position: 'absolute',
+            width: CARD_WIDTH,
+          }}
+        />
+      ) : (
+        <AssetByVariant
+          accessible={false}
+          path="botanical-accent"
+          resizeMode="contain"
+          style={{
+            bottom: 4,
+            height: 64,
+            opacity: 0.55,
+            position: 'absolute',
+            right: 4,
+            width: 84,
+          }}
+        />
+      )}
+
+      <View style={[layout.row, layout.itemsCenter, layout.justifyBetween]}>
+        <View
+          style={[
+            borders.rounded_1000,
+            {
+              backgroundColor: colors.bgSurface,
+              paddingHorizontal: STATUS_PADDING_HORIZONTAL,
+              paddingVertical: STATUS_PADDING_VERTICAL,
+            },
+          ]}
+        >
+          <Text color="actionPrimary" variant="caption">
+            {status}
+          </Text>
+        </View>
+
+        {reminded ? (
+          <View
+            style={[
+              layout.itemsCenter,
+              layout.justifyCenter,
+              borders.rounded_1000,
+              {
+                backgroundColor: colors.bgSurface,
+                height: 28,
+                width: 28,
+              },
+            ]}
+          >
+            <Lucide
+              accessible={false}
+              color={colors.actionPrimary}
+              name="bell"
+              size={ICON_SIZE}
+            />
+          </View>
+        ) : undefined}
+      </View>
+
+      <View style={[gutters.gap_4, { width: CONTENT_WIDTH }]}>
+        <Text variant="heading3">{title}</Text>
+        <Text color="textSupporting" numberOfLines={2} variant="bodySmall">
+          {subtitle}
         </Text>
       </View>
 
-      <View style={[layout.flex_1, gutters.gap_3]}>
-        <Text variant="heading4">{title}</Text>
-        <Text color="textSecondary" variant="bodySmall">
+      <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
+        <Lucide
+          accessible={false}
+          color={emphasized ? colors.actionPrimary : colors.textSecondary}
+          name="clock"
+          size={ICON_SIZE}
+        />
+        <Text
+          color={emphasized ? 'actionPrimary' : 'textSecondary'}
+          variant="caption"
+        >
           {meta}
         </Text>
       </View>
-
-      <Lucide
-        color={colors.textSecondary}
-        name="chevron-right"
-        size={CHEVRON_SIZE}
-      />
     </Pressable>
   );
 }

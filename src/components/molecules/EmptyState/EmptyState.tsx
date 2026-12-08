@@ -13,6 +13,7 @@ type Properties = {
   readonly action?: ReactNode;
   readonly description: string;
   readonly icon?: LucideIconName;
+  readonly illustration?: ReactNode;
   readonly title: string;
 };
 
@@ -22,31 +23,34 @@ function EmptyState({
   action = undefined,
   description,
   icon = 'calendar-plus',
+  illustration = undefined,
   title,
 }: Properties) {
   const { borders, colors, gutters, layout } = useTheme();
 
   return (
     <View style={[layout.itemsCenter, gutters.padding_24, gutters.gap_12]}>
-      <View
-        style={[
-          layout.itemsCenter,
-          layout.justifyCenter,
-          borders.rounded_1000,
-          {
-            backgroundColor: colors.bgSubtle,
-            height: MARK_SIZE,
-            width: MARK_SIZE,
-          },
-        ]}
-      >
-        <Lucide
-          accessible={false}
-          color={colors.actionPrimary}
-          name={icon}
-          size={sizes.iconLarge}
-        />
-      </View>
+      {illustration ?? (
+        <View
+          style={[
+            layout.itemsCenter,
+            layout.justifyCenter,
+            borders.rounded_1000,
+            {
+              backgroundColor: colors.bgSubtle,
+              height: MARK_SIZE,
+              width: MARK_SIZE,
+            },
+          ]}
+        >
+          <Lucide
+            accessible={false}
+            color={colors.actionPrimary}
+            name={icon}
+            size={sizes.iconLarge}
+          />
+        </View>
+      )}
       <Text
         accessibilityRole="header"
         style={{ textAlign: 'center' }}

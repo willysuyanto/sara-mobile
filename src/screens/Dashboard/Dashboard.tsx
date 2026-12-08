@@ -1,249 +1,309 @@
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { TFunction } from 'i18next';
+
 import { Lucide } from '@react-native-vector-icons/lucide/static';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
+import { useDashboard } from '@/hooks';
 import { useSession } from '@/hooks/domain/auth/session';
+import type {
+  DashboardActivity,
+  DashboardOverview,
+} from '@/hooks/domain/dashboard/schema';
+import { Paths } from '@/navigation/paths';
+import type { RootTabParamList } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-import { Button, Text } from '@/components/atoms';
+import { Avatar, Button, Skeleton, Text } from '@/components/atoms';
 import {
-  ActivityCard,
-  AppBar,
-  PromptCard,
-  SectionHeader,
-  UpcomingCard,
+  BrandHeader,
+  EmptyState,
+  SaraSpotlightCard,
+  UpcomingCarousel,
+  WeeklyRhythmCard,
 } from '@/components/molecules';
+import type { UpcomingItem } from '@/components/molecules/UpcomingCarousel/UpcomingCarousel';
+import type { WeeklyRhythm } from '@/components/molecules/WeeklyRhythmCard/WeeklyRhythmCard';
 import { SafeScreen } from '@/components/templates';
 
-import { formatDay, formatLongDate, formatMonth } from '@/utils/date';
+import {
+  formatDateKey,
+  formatDateShort,
+  formatLongDate,
+  formatTimeShort,
+  formatWeekdayShort,
+  getDeviceTimeZone,
+} from '@/utils/date';
 
-const CALENDAR_ICON_SIZE = 18;
-const NOTE_ICON_SIZE = 14;
-const PLUS_ICON_SIZE = 16;
-const RING_LARGE = 250;
-const RING_LARGE_OFFSET = { right: -166, top: 52 };
-const RING_SMALL = 200;
-const RING_SMALL_OFFSET = { right: -143, top: 77 };
-const SUN_ICON_SIZE = 22;
+type Properties = {
+  readonly data?: DashboardOverview;
+} & BottomTabScreenProps<RootTabParamList, Paths.Beranda>;
 
-// shortcut: placeholder agenda until the activities API exists.
-const TODAY_ACTIVITIES = [
-  {
-    done: true,
-    id: 'review-appl',
-    reminded: false,
-    time: '09.00',
-    title: 'Review materi APPL',
-  },
-  {
-    done: false,
-    id: 'meeting',
-    reminded: true,
-    time: '13.00',
-    title: 'Meeting kelompok',
-  },
-  {
-    done: false,
-    id: 'network-assignment',
-    reminded: false,
-    time: '16.00',
-    title: 'Kerjakan tugas jaringan',
-  },
-];
+const SUN_ICON_SIZE = 20;
+const SHIELD_ICON_SIZE = 14;
+const SKELETON_CAROUSEL_HEIGHT = 160;
+const SKELETON_RHYTHM_HEIGHT = 220;
+const MILLISECONDS_PER_MINUTE = 60_000;
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
 
-/**
- * Home dashboard: greeting, today's agenda, the SARA prompt and the upcoming
- * list, as specified by the `Dashboard` frame in the SARA Figma file.
- */
-function Dashboard() {
+type DashboardView = {
+  readonly dateLabel: string;
+  readonly rhythm: WeeklyRhythm;
+  readonly upcoming: readonly UpcomingItem[];
+};
+
+function buildDashboardView(
+  overview: DashboardOverview,
+  language: string,
+  now: Date,
+  t: TFunction,
+): DashboardView {
+  return {
+    dateLabel: formatLongDate(new Date(`${overview.date}T12:00:00`), language),
+    rhythm: buildRhythm(overview, language),
+    upcoming: overview.upcomingActivities.map((activity, index) =>
+      buildUpcomingItem(activity, index, overview, language, now, t),
+    ),
+  };
+}
+
+function buildRhythm(
+  overview: DashboardOverview,
+  language: string,
+): WeeklyRhythm {
+  return {
+    completed: overview.weeklyRhythm.completed,
+    days: overview.weeklyRhythm.days.map((day) => ({
+      active: day.date === overview.date,
+      date: Number(day.date.split('-')[2]),
+      hasActivity: day.total > 0,
+      id: day.date,
+      label: formatWeekdayShort(day.date, language),
+    })),
+    productiveDays: overview.weeklyRhythm.days.filter(
+      (day) => day.completed > 0,
+    ).length,
+    remaining: overview.weeklyRhythm.pending,
+    total: overview.weeklyRhythm.total,
+  };
+}
+
+function buildUpcomingItem(
+  activity: DashboardActivity,
+  index: number,
+  overview: DashboardOverview,
+  language: string,
+  now: Date,
+  t: TFunction,
+): UpcomingItem {
+  return {
+    emphasized: index === 0,
+    id: String(activity.idAktivitas),
+    meta: formatActivityMeta(activity, overview, language, t),
+    reminded: activity.hasReminder,
+    status: formatRelativeStatus(activity.waktuMulai, now, t),
+    subtitle:
+      firstNonEmpty(activity.catatan, activity.kategori) ??
+      t('main_flow.dashboard.activityFallback'),
+    title: activity.namaAktivitas,
+  };
+}
+
+function Dashboard({ data: injectedData = undefined, navigation }: Properties) {
   const { i18n, t } = useTranslation();
-  const { backgrounds, borders, colors, gutters, layout } = useTheme();
-  const name = useSession(({ session }) =>
-    session.status === 'signedIn' ? session.user.name : undefined,
+  const { backgrounds, colors, gutters, layout } = useTheme();
+  const timeZone = getDeviceTimeZone();
+  const { useOverviewQuery } = useDashboard();
+  const query = useOverviewQuery(timeZone, injectedData === undefined);
+  const overview = injectedData ?? query.data;
+  const user = useSession(({ session }) =>
+    session.status === 'signedIn' ? session.user : undefined,
   );
-  const greeting = t('screen_dashboard.greeting');
+  const name = user?.name ?? t('main_flow.settings.profileFallbackName');
+  const initials = name.slice(0, 1).toUpperCase();
+  const view = overview
+    ? buildDashboardView(overview, i18n.language, new Date(), t)
+    : undefined;
+  const dateLabel =
+    view?.dateLabel ?? formatLongDate(new Date(), i18n.language);
 
-  const today = new Date();
-  const upcomingDate = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() + 1,
-  );
+  const refresh = () => {
+    void query.refetch();
+  };
 
   return (
     <SafeScreen
       edges={['left', 'right', 'top']}
-      style={backgrounds.backgroundSecondary}
+      style={backgrounds.backgroundPrimary}
     >
       <ScrollView
-        contentContainerStyle={[gutters.gap_22, gutters.padding_24]}
+        contentContainerStyle={[
+          gutters.paddingBottom_32,
+          gutters.paddingTop_16,
+          { gap: 24 },
+        ]}
+        refreshControl={
+          <RefreshControl onRefresh={refresh} refreshing={query.isRefetching} />
+        }
         showsVerticalScrollIndicator={false}
       >
-        <View style={[layout.col, gutters.gap_12]}>
-          <AppBar />
+        <View style={gutters.paddingHorizontal_24}>
+          <BrandHeader trailing={<Avatar initials={initials} />} />
+        </View>
 
-          <View style={[layout.col, gutters.gap_8]}>
-            <Text
-              color="textSecondary"
-              style={{ textTransform: 'uppercase' }}
-              variant="overlinePrimary"
-            >
-              {formatLongDate(today, i18n.language)}
+        <View style={[gutters.paddingHorizontal_24, gutters.gap_4]}>
+          <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
+            <Lucide
+              accessible={false}
+              color={colors.actionPrimary}
+              name="sun"
+              size={SUN_ICON_SIZE}
+            />
+            <Text color="textSupporting" variant="bodySmall">
+              {t('main_flow.dashboard.greeting')} · {dateLabel}
             </Text>
+          </View>
+          <Text accessibilityRole="header" variant="heading2">
+            {name}
+          </Text>
+        </View>
 
-            <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
-              <Text color="textPrimary" variant="headingBrand">
-                {name ? `${greeting}, ${name}` : greeting}
-              </Text>
-              <Lucide
-                color={colors.accentWarm}
-                name="sun"
-                size={SUN_ICON_SIZE}
+        {view ? (
+          <>
+            <UpcomingCarousel
+              items={view.upcoming}
+              onPressItem={() => {
+                navigation.navigate(Paths.Aktivitas);
+              }}
+              onSeeAll={() => {
+                navigation.navigate(Paths.Aktivitas);
+              }}
+            />
+
+            <View style={gutters.paddingHorizontal_24}>
+              <SaraSpotlightCard
+                onPress={() => {
+                  navigation.navigate(Paths.Sara);
+                }}
               />
             </View>
-          </View>
-        </View>
 
-        <View
-          style={[
-            borders.rounded_19,
-            gutters.padding_21,
-            {
-              backgroundColor: colors.surfaceNeutral,
-              borderColor: colors.borderPrimary,
-              borderWidth: borders.w_1.borderWidth,
-              overflow: 'hidden',
-            },
-          ]}
-        >
-          <View
-            style={[
-              layout.absolute,
-              borders.rounded_125,
-              {
-                borderColor: colors.borderPrimary,
-                borderWidth: borders.w_1.borderWidth,
-                height: RING_LARGE,
-                width: RING_LARGE,
-                ...RING_LARGE_OFFSET,
-              },
-            ]}
-          />
-          <View
-            style={[
-              layout.absolute,
-              borders.rounded_100,
-              {
-                borderColor: colors.borderPrimary,
-                borderWidth: borders.w_1.borderWidth,
-                height: RING_SMALL,
-                width: RING_SMALL,
-                ...RING_SMALL_OFFSET,
-              },
-            ]}
-          />
+            <View style={gutters.paddingHorizontal_24}>
+              <WeeklyRhythmCard
+                data={view.rhythm}
+                onPress={() => {
+                  navigation.navigate(Paths.Aktivitas);
+                }}
+              />
+            </View>
 
-          <View style={[layout.row, layout.itemsCenter, layout.justifyBetween]}>
-            <Text color="textAccent" variant="overlineSecondary">
-              {t('screen_dashboard.agendaEyebrow')}
-            </Text>
-            <Lucide
-              color={colors.textAccent}
-              name="calendar-days"
-              size={CALENDAR_ICON_SIZE}
-            />
-          </View>
-
-          <Text
-            color="textPrimary"
-            style={[gutters.marginTop_12]}
-            variant="headingBrand"
-          >
-            {t('screen_dashboard.agendaTitle')}
-          </Text>
-
-          <Text
-            color="textSecondary"
-            style={[gutters.marginTop_8]}
-            variant="bodySecondary"
-          >
-            {t('screen_dashboard.agendaBody')}
-          </Text>
-
-          <View style={[layout.itemsStart, gutters.marginTop_17]}>
-            <Button
-              label={t('screen_dashboard.agendaCta')}
-              leadingIcon={
-                <Lucide
-                  color={colors.textOnPrimary}
-                  name="plus"
-                  size={PLUS_ICON_SIZE}
+            <View
+              style={[
+                layout.row,
+                layout.itemsCenter,
+                layout.justifyCenter,
+                gutters.gap_8,
+                gutters.paddingHorizontal_24,
+              ]}
+            >
+              <Lucide
+                accessible={false}
+                color={colors.textMuted}
+                name="shield-check"
+                size={SHIELD_ICON_SIZE}
+              />
+              <Text color="textMuted" variant="caption">
+                {t('main_flow.dashboard.privacyNote')}
+              </Text>
+            </View>
+          </>
+        ) : query.isError ? (
+          <View style={gutters.paddingHorizontal_24}>
+            <EmptyState
+              action={
+                <Button
+                  fullWidth
+                  label={t('main_flow.dashboard.retry')}
+                  onPress={refresh}
+                  shape="pill"
+                  variant="primary"
                 />
               }
-              size="sm"
+              description={t('main_flow.dashboard.loadErrorBody')}
+              icon="wifi-off"
+              title={t('main_flow.dashboard.loadErrorTitle')}
             />
           </View>
-        </View>
-
-        <PromptCard
-          body={t('screen_dashboard.promptBody')}
-          title={t('screen_dashboard.promptTitle')}
-        />
-
-        <View style={[layout.col, gutters.gap_12]}>
-          <SectionHeader
-            actionLabel={t('screen_dashboard.seeAll')}
-            count={TODAY_ACTIVITIES.length}
-            title={t('screen_dashboard.todayTitle')}
-          />
-
-          <View style={[layout.col, gutters.gap_12]}>
-            {TODAY_ACTIVITIES.map((activity) => (
-              <ActivityCard
-                done={activity.done}
-                key={activity.id}
-                reminded={activity.reminded}
-                time={activity.time}
-                title={activity.title}
-              />
-            ))}
+        ) : (
+          <View
+            style={[gutters.paddingHorizontal_24, gutters.gap_12]}
+            testID="dashboard-loading"
+          >
+            <Skeleton height={SKELETON_CAROUSEL_HEIGHT} loading width="100%" />
+            <Skeleton height={SKELETON_RHYTHM_HEIGHT} loading width="100%" />
           </View>
-        </View>
-
-        <View style={[layout.col, gutters.gap_12]}>
-          <SectionHeader
-            actionLabel={t('screen_dashboard.openAgenda')}
-            title={t('screen_dashboard.upcomingTitle')}
-          />
-
-          <UpcomingCard
-            day={formatDay(upcomingDate)}
-            meta={t('screen_dashboard.upcomingMeta')}
-            month={formatMonth(upcomingDate, i18n.language)}
-            title={t('screen_dashboard.upcomingItemTitle')}
-          />
-        </View>
-
-        <View
-          style={[
-            layout.row,
-            layout.itemsCenter,
-            layout.justifyCenter,
-            gutters.gap_7,
-          ]}
-        >
-          <Lucide
-            color={colors.textSecondary}
-            name="shield-check"
-            size={NOTE_ICON_SIZE}
-          />
-          <Text color="textSecondary" variant="captionPrimary">
-            {t('screen_dashboard.privacyNote')}
-          </Text>
-        </View>
+        )}
       </ScrollView>
     </SafeScreen>
   );
+}
+
+function firstNonEmpty(...values: readonly (null | string | undefined)[]) {
+  return values.map((value) => value?.trim()).find(Boolean);
+}
+
+function formatActivityMeta(
+  activity: DashboardActivity,
+  overview: DashboardOverview,
+  language: string,
+  t: TFunction,
+) {
+  if (!activity.waktuMulai) {
+    return t('main_flow.dashboard.unscheduled');
+  }
+
+  const start = new Date(activity.waktuMulai);
+  if (Number.isNaN(start.getTime())) {
+    return t('main_flow.dashboard.unscheduled');
+  }
+
+  const time = formatTimeShort(start, language);
+
+  if (formatDateKey(start) === overview.date) {
+    return `${t('main_flow.dashboard.today')} · ${time}`;
+  }
+
+  const date = formatDateShort(start, language);
+  return `${date} · ${time}`;
+}
+
+function formatRelativeStatus(startAt: null | string, now: Date, t: TFunction) {
+  if (!startAt) {
+    return t('main_flow.dashboard.unscheduled');
+  }
+
+  const start = new Date(startAt);
+  if (Number.isNaN(start.getTime())) {
+    return t('main_flow.dashboard.unscheduled');
+  }
+
+  const difference = start.getTime() - now.getTime();
+  if (difference < 0) {
+    return t('main_flow.dashboard.overdue');
+  }
+
+  const minutes = Math.ceil(difference / MILLISECONDS_PER_MINUTE);
+  if (minutes <= MINUTES_PER_HOUR) {
+    return t('main_flow.dashboard.inMinutes', { count: minutes });
+  }
+  if (minutes <= MINUTES_PER_HOUR * HOURS_PER_DAY) {
+    return t('main_flow.dashboard.inHours', {
+      count: Math.ceil(minutes / MINUTES_PER_HOUR),
+    });
+  }
+  return t('main_flow.dashboard.upcomingStatus');
 }
 
 export default Dashboard;

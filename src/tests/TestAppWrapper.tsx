@@ -19,6 +19,8 @@ const queryClient = new QueryClient({
   },
 });
 
+export { queryClient as testQueryClient };
+
 function TestAppWrapper({ children }: PropsWithChildren) {
   return (
     <GestureHandlerRootView>

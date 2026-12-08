@@ -199,6 +199,179 @@
       "signOutMessage": "You’ll need to sign in again to access your account.",
       "signOutTitle": "Sign out?"
     },
+    "main_flow": {
+      "common": {
+        "addActivity": "Add activity",
+        "editProfile": "Edit profile",
+        "openActivity": "Open activities",
+        "seeAll": "See all",
+        "unavailable": "Not available yet."
+      },
+      "dashboard": {
+        "activityFallback": "SARA activity",
+        "greeting": "Good morning",
+        "greetingWithName": "Good morning, {{name}}",
+        "inHours": "In {{count}} hr",
+        "inMinutes": "In {{count}} min",
+        "loadErrorBody": "Check your connection and try again.",
+        "loadErrorTitle": "Dashboard could not load",
+        "overdue": "Overdue",
+        "privacyNote": "Only you can see these activities.",
+        "retry": "Try again",
+        "rhythmProgress": "{{done}}/{{total}} this week",
+        "rhythmSummary": "{{remaining}} left · {{done}} on track",
+        "rhythmTitle": "This week's rhythm",
+        "spotlightBody": "Type freely—SARA turns it into a tidy schedule for you to review.",
+        "spotlightCta": "Start writing a plan",
+        "spotlightEyebrow": "SARA ASSISTANT",
+        "spotlightTitle": "Write a plan with SARA",
+        "today": "Today",
+        "unscheduled": "Not scheduled",
+        "upcoming": "Upcoming",
+        "upcomingStatus": "Upcoming"
+      },
+      "upcoming": {
+        "meeting": {
+          "meta": "Today · 13.00 WIB",
+          "status": "In 2 hours",
+          "subtitle": "Progress check-in & task handoff",
+          "title": "Group meeting"
+        },
+        "network": {
+          "meta": "Today · 16.00 WIB",
+          "status": "This afternoon",
+          "subtitle": "Finish the module 4 lab report",
+          "title": "Work on networking assignment"
+        }
+      },
+      "weekdays": {
+        "fri": "Fri",
+        "mon": "Mon",
+        "sat": "Sat",
+        "sun": "Sun",
+        "thu": "Thu",
+        "tue": "Tue",
+        "wed": "Wed"
+      },
+      "activity": {
+        "filters": {
+          "all": "All",
+          "done": "Done",
+          "today": "Today",
+          "upcoming": "Upcoming"
+        },
+        "groups": {
+          "today": "Today · 7 Oct",
+          "upcoming": "Upcoming"
+        },
+        "items": {
+          "algorithms": {
+            "meta": "8 Oct · 10.00",
+            "title": "Learn algorithms"
+          },
+          "meeting": {
+            "meta": "13.00",
+            "title": "Group meeting"
+          },
+          "network": {
+            "meta": "16.00",
+            "title": "Work on networking assignment"
+          },
+          "report": {
+            "meta": "9 Oct · 15.00",
+            "title": "Submit report"
+          }
+        },
+        "summary": "{{today}} today · {{upcoming}} upcoming",
+        "title": "Activities"
+      },
+      "history": {
+        "actions": {
+          "completed": "Completed",
+          "reminder": "Reminder",
+          "rescheduled": "Moved",
+          "scheduled": "Scheduled"
+        },
+        "actor": {
+          "sara": "SARA agent",
+          "user": "You"
+        },
+        "entries": {
+          "algorithms": {
+            "detail": "Created from chat · Thu 19.00 · 30 min reminder",
+            "time": "09.45",
+            "title": "Learn algorithms"
+          },
+          "design": {
+            "detail": "Moved 13.00 → 14.30 (conflict avoided)",
+            "time": "08.20",
+            "title": "Review design with the team"
+          },
+          "meeting": {
+            "detail": "Reminder changed 15 min → 45 min before",
+            "time": "19.30",
+            "title": "Group meeting"
+          },
+          "review": {
+            "detail": "Marked complete manually by you",
+            "time": "09.12",
+            "title": "Review APPL materials"
+          }
+        },
+        "filters": {
+          "all": "All (4)",
+          "sara": "SARA agent (2)",
+          "user": "You (2)"
+        },
+        "groups": {
+          "today": "Today · 7 Oct",
+          "yesterday": "Yesterday · 6 Oct"
+        },
+        "summary": "Audit trail of schedule changes by you & SARA",
+        "title": "History"
+      },
+      "planner": {
+        "placeholder": "Write a plan for SARA...",
+        "role": "SARA assistant",
+        "subtitle": "Type, speak, or send a file—SARA turns it into a schedule.",
+        "suggestions": {
+          "meeting": "Team meeting today at 13.00",
+          "photo": "Capture a schedule from my class notes",
+          "review": "Study algorithms tomorrow at 10.00"
+        },
+        "suggestionsHeading": "START WITH",
+        "title": "Tell me your plan",
+        "trust": "You always review a schedule before it is saved."
+      },
+      "settings": {
+        "appearance": "Appearance",
+        "appearanceDetail": "Light theme",
+        "dark": "Dark",
+        "info": "Your activity data is stored safely and visible only to you.",
+        "language": "Language",
+        "languageDetail": "Indonesian",
+        "light": "Light",
+        "notifications": "Notifications & reminders",
+        "notificationsDetail": "Not enabled",
+        "profileFallbackEmail": "adi@email.com",
+        "profileFallbackName": "Adi Pratama",
+        "security": "Account security",
+        "securityDetail": "Email verified · Password",
+        "signOut": "Sign out",
+        "title": "Settings",
+        "version": "SARA · v1.0"
+      },
+      "empty": {
+        "activityBody": "Add your first activity to start organising your day.",
+        "activityTitle": "No activities yet",
+        "historyBody": "Schedule changes by you and SARA will appear here.",
+        "historyTitle": "No history yet",
+        "rhythmBody": "Complete activities to see your weekly rhythm.",
+        "rhythmTitle": "No rhythm this week",
+        "upcomingBody": "New activities will appear here.",
+        "upcomingTitle": "Nothing scheduled yet"
+      }
+    },
     "screen_placeholder": {
       "body": "This screen is being prepared and will be here soon.",
       "title": "Coming soon"

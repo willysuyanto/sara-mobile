@@ -120,40 +120,44 @@ Metro reload does not install fonts or launcher images.
 
 Import via the atoms, molecules, and organisms barrels.
 
-| FigCraft master          | React Native component                                      | Supported states / variants                                                         |
-| ------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Brand/Symbol, Brand/Logo | `BrandSymbol`, `BrandLogo`                                  | Primary/reversed/monochrome; logo S/M/L                                             |
-| Avatar                   | `Avatar`                                                    | S/M/L/XL, initials or image                                                         |
-| Badge                    | `Badge`                                                     | Neutral/success/warning/danger/info                                                 |
-| Button                   | `Button`                                                    | Primary/secondary/tertiary/destructive; M/L; rounded/pill; pressed/disabled/loading |
-| Icon Button              | `IconButton`                                                | Primary/secondary/tertiary/soft; rounded/circle; pressed/disabled/loading           |
-| Text Field               | `Input`, `FormInput`                                        | Default/focus/error/disabled, password visibility; 56px field                       |
-| Search Field             | `SearchInput`                                               | Resting/focused/disabled, 48px pill                                                 |
-| Checkbox                 | `Checkbox`, `FormCheckbox`                                  | Checked/unchecked/indeterminate; disabled                                           |
-| Radio                    | `Radio`, `RadioGroup`                                       | Selected/unselected; disabled                                                       |
-| Switch Row               | `Switch`                                                    | On/off; controlled or local state; disabled                                         |
-| Chip                     | `Chip`                                                      | Selected/unselected; disabled; optional icon                                        |
-| Card                     | `Card`                                                      | Default/accent, composable content                                                  |
-| List Item                | `ListItem`                                                  | Resting/pressed/completed; optional icon/meta                                       |
-| Toast                    | `Toast`                                                     | Info/success/danger; optional action, live announcement                             |
-| Empty State              | `EmptyState`                                                | Caller-owned copy, icon and action                                                  |
-| Auth/OTP Input           | `OtpInput`                                                  | Six cells, focus/filled/error/disabled; paste normalization and OS autofill         |
-| Dialog                   | `Dialog`                                                    | Primary/destructive; caller-owned confirm/cancel; loading                           |
-| Bottom Sheet             | `BottomSheet`                                               | Safe-area-aware, keyboard-aware, modal dismissal                                    |
-| App Bar, Section Header  | `AppBar`, `SectionHeader`                                   | Existing APIs retained, Meridian type/brand                                         |
-| Bottom Tab Bar           | `BottomNavigation`                                          | Five routes, active/idle, native navigation events                                  |
-| Main flow rows           | `ActivityCard`, `UpcomingCard`, `TimelineRow`, `PromptCard` | Existing data/callback APIs retained, Meridian type/colors                          |
+| FigCraft master          | React Native component                                  | Supported states / variants                                                         |
+| ------------------------ | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Brand/Symbol, Brand/Logo | `BrandSymbol`, `BrandLogo`, `BrandHeader`               | Primary/reversed/monochrome; logo S/M/L; brand header with trailing slot            |
+| Avatar                   | `Avatar`                                                | S/M/L/XL, initials or image                                                         |
+| Badge                    | `Badge`                                                 | Neutral/success/warning/danger/info                                                 |
+| Button                   | `Button`                                                | Primary/secondary/tertiary/destructive; M/L; rounded/pill; pressed/disabled/loading |
+| Icon Button              | `IconButton`                                            | Primary/secondary/tertiary/soft; rounded/circle; pressed/disabled/loading           |
+| Text Field               | `Input`, `FormInput`                                    | Default/focus/error/disabled, password visibility; 56px field                       |
+| Search Field             | `SearchInput`                                           | Resting/focused/disabled, 48px pill                                                 |
+| Checkbox                 | `Checkbox`, `FormCheckbox`                              | Checked/unchecked/indeterminate; disabled                                           |
+| Radio                    | `Radio`, `RadioGroup`                                   | Selected/unselected; disabled                                                       |
+| Switch Row               | `Switch`                                                | On/off; controlled or local state; disabled                                         |
+| Chip                     | `Chip`                                                  | Selected/unselected; disabled; optional icon                                        |
+| Card                     | `Card`                                                  | Default/accent, composable content                                                  |
+| List Item / Settings Row | `ListItem`, `SettingsRow`                               | Resting/pressed/completed; settings icon tile and chevron                           |
+| Toast / Info Note        | `Toast`, `InfoNote`                                     | Feedback with action; inline privacy/info messaging                                 |
+| Empty State              | `EmptyState`                                            | Icon or illustration, caller-owned copy and action                                  |
+| Page headers             | `ScreenHeader`                                          | Meridian page title with optional circular action                                   |
+| Upcoming carousel        | `UpcomingCarousel`, `UpcomingCard`, `CarouselIndicator` | Horizontal Featured/Default cards, reminder/status, page indicator                  |
+| Dashboard cards          | `SaraSpotlightCard`, `WeeklyRhythmCard`                 | SARA CTA; week strip, progress and activity action                                  |
+| Activity rows            | `ActivityCard`, `ActivityGroup`                         | Checkbox, reminder/time, grouped card with dividers                                 |
+| Audit history            | `AuditLogRow`                                           | User/SARA actor badges, action, timestamp, connector                                |
+| Planner                  | `PromptSuggestionPill`, `ChatComposer`                  | Suggestion shortcuts; multiline composer and send action                            |
+| Preferences              | `InlineToggleRow`, `ProfileCard`                        | Theme/language segmented controls; profile summary and edit action                  |
+| Auth/OTP Input           | `OtpInput`, `FormOtpInput`                              | Six cells, focus/filled/error/disabled; paste normalization and OS autofill         |
+| Dialog / Sheet           | `Dialog`, `BottomSheet`                                 | Caller-owned confirm/cancel; safe-area-aware modal sheet                            |
+| Bottom Tab Bar           | `BottomNavigation`                                      | Five routes, active/idle, native navigation events                                  |
 
 `Button size="sm"` is a compatibility extension (40px with an expanded touch
 area). `Input size="md"` and `"lg"` both resolve to the single 56px master.
 Dialogs and sheets are controlled components; there is no global overlay or
 toast service. They do not introduce navigation, authentication, or network logic.
 
-Screen-specific assemblies for the main, planning, activity, history, and settings
-flows (chat/draft cards, reminder/date-time setup, weekly rhythm/carousels,
-profile/session panels) are **not yet standalone native components**. Compose them
-from this library when migrating their screens; do not reproduce the design's
-demo/prototype state as application business logic.
+The main flow (Dashboard, Activity, Planning Agent, History, Settings) is migrated
+on this library using typed mock data in `src/mocks/mainFlow.ts`. Lists expose
+prepared empty states and optional data props so they can switch to API-backed
+data later without restructuring the screens. Creation, AI planning, profile
+editing, and security flows remain unavailable until their own flows/APIs exist.
 
 The auth flow (Splash, Welcome, Login, Register, OTP, Forgot Password) is migrated
 on this library. New Password and result screens remain pending. See

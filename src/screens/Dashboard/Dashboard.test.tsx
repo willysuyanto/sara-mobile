@@ -1,55 +1,130 @@
-import { act, render, screen } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useSession } from '@/hooks/domain/auth/session';
+import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
+import { Paths } from '@/navigation/paths';
 
-import TestAppWrapper from '@/tests/TestAppWrapper';
+import { dashboardOverviewFixture } from '@/tests/fixtures/dashboardOverview';
+import TestAppWrapper, { testQueryClient } from '@/tests/TestAppWrapper';
 
 import Dashboard from './Dashboard';
 
+jest.mock('@/hooks/domain/dashboard/dashboardService', () => ({
+  DashboardServices: { overview: jest.fn() },
+}));
+
+const overview = jest.mocked(DashboardServices.overview);
+const EMPTY_OVERVIEW = {
+  ...dashboardOverviewFixture,
+  upcomingActivities: [],
+  weeklyRhythm: {
+    ...dashboardOverviewFixture.weeklyRhythm,
+    completed: 0,
+    days: [],
+    pending: 0,
+    total: 0,
+  },
+};
+
+const createNavigation = () => ({
+  navigate: jest.fn(),
+});
+
+const createRoute = () => ({
+  key: 'beranda',
+  name: Paths.Beranda,
+});
+
+const renderDashboard = (
+  navigation = createNavigation(),
+  data: Parameters<typeof Dashboard>[0]['data'],
+) =>
+  render(
+    <TestAppWrapper>
+      <Dashboard
+        {...({
+          data,
+          navigation,
+          route: createRoute(),
+        } as unknown as ComponentProps<typeof Dashboard>)}
+      />
+    </TestAppWrapper>,
+  );
+
 describe('Dashboard screen', () => {
-  afterEach(() => {
-    act(() => {
-      useSession.setState(useSession.getInitialState());
-    });
+  beforeEach(() => {
+    testQueryClient.clear();
+    overview.mockResolvedValue(dashboardOverviewFixture);
   });
 
-  it('renders the greeting, the agenda and the SARA prompt', () => {
+  afterEach(() => {
+    useSession.setState(useSession.getInitialState());
+  });
+
+  it('renders the Meridian greeting, carousel, spotlight and rhythm', () => {
     useSession.setState({
       session: {
         status: 'signedIn',
         user: { email: 'jane@example.test', id: 1, name: 'Jane Doe' },
       },
     });
-    render(<Dashboard />, { wrapper: TestAppWrapper });
+    renderDashboard(createNavigation(), dashboardOverviewFixture);
 
-    expect(screen.getByText('Selamat pagi, Jane Doe')).toBeTruthy();
-    expect(screen.getByText('Harimu, selangkah\nlebih teratur.')).toBeTruthy();
-    expect(screen.getByText('2 Aktivitas menanti hari ini')).toBeTruthy();
-    expect(screen.getByText('Buat Aktivitas')).toBeTruthy();
-    expect(screen.getByText('Punya rencana? Ceritakan ke SARA.')).toBeTruthy();
+    expect(screen.getByText('Jane Doe')).toBeOnTheScreen();
+    expect(screen.getByText('Akan datang')).toBeOnTheScreen();
+    expect(screen.getByText('Meeting kelompok')).toBeOnTheScreen();
+    expect(screen.getByText('Kerjakan tugas jaringan')).toBeOnTheScreen();
+    expect(screen.getByText('Tulis rencana dengan SARA')).toBeOnTheScreen();
+    expect(screen.getByText('Ritme minggu ini')).toBeOnTheScreen();
+    expect(screen.getByText('1/3 minggu ini')).toBeOnTheScreen();
+    expect(screen.getByText('2 tersisa · 1 hari teratur')).toBeOnTheScreen();
   });
 
-  it('renders today activities with their status', () => {
-    render(<Dashboard />, { wrapper: TestAppWrapper });
+  it('opens Activity from the carousel and rhythm actions', () => {
+    const navigation = createNavigation();
+    renderDashboard(navigation, dashboardOverviewFixture);
 
-    expect(screen.getByText('Aktivitas hari ini')).toBeTruthy();
-    expect(screen.getByText('Lihat semua')).toBeTruthy();
-    expect(screen.getByText('Review materi APPL')).toBeTruthy();
-    expect(screen.getByText('Meeting kelompok')).toBeTruthy();
-    expect(screen.getByText('Kerjakan tugas jaringan')).toBeTruthy();
-    expect(screen.getByText('Selesai')).toBeTruthy();
-    expect(screen.getAllByText('Terjadwal')).toHaveLength(2);
+    fireEvent.press(screen.getByText('Lihat semua'));
+    fireEvent.press(screen.getByText('Buka aktivitas'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith(Paths.Aktivitas);
+    expect(navigation.navigate).toHaveBeenCalledTimes(2);
   });
 
-  it('renders the upcoming entry and the privacy note', () => {
-    render(<Dashboard />, { wrapper: TestAppWrapper });
+  it('opens SARA from the spotlight call to action', () => {
+    const navigation = createNavigation();
+    renderDashboard(navigation, dashboardOverviewFixture);
 
-    expect(screen.getByText('Akan datang')).toBeTruthy();
-    expect(screen.getByText('Buka agenda')).toBeTruthy();
-    expect(screen.getByText('Belajar algoritma')).toBeTruthy();
-    expect(screen.getByText('Kamis · 10.00 WIB')).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Mulai tulis rencana' }),
+    );
+
+    expect(navigation.navigate).toHaveBeenCalledWith(Paths.Sara);
+  });
+
+  it('renders prepared empty states when data is empty', () => {
+    renderDashboard(createNavigation(), EMPTY_OVERVIEW);
+
+    expect(screen.getByText('Belum ada jadwal mendatang')).toBeOnTheScreen();
+    expect(screen.getByText('Belum ada ritme minggu ini')).toBeOnTheScreen();
+  });
+
+  it('shows a skeleton while the overview loads', () => {
+    overview.mockReturnValue(new Promise(() => {}));
+    renderDashboard(createNavigation(), undefined);
+
+    expect(screen.getByTestId('dashboard-loading')).toBeOnTheScreen();
+  });
+
+  it('shows a retry state when the overview fails', async () => {
+    overview.mockRejectedValue(new Error('offline'));
+    renderDashboard(createNavigation(), undefined);
+
     expect(
-      screen.getByText('Hanya kamu yang melihat Aktivitas ini.'),
-    ).toBeTruthy();
+      await screen.findByText('Dashboard belum bisa dimuat'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeOnTheScreen();
   });
 });
