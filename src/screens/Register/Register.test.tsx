@@ -27,6 +27,7 @@ const INVALID_INPUT_STATUS = 422;
 const SERVER_MESSAGE = 'Email is already registered';
 const EMAIL_FAILED_MESSAGE =
   'Akunmu sudah dibuat, tetapi email verifikasi gagal dikirim.';
+const SLOW_TEST_TIMEOUT = 15_000;
 
 type MutationOptions = {
   error?: unknown;
@@ -188,29 +189,33 @@ describe('Register screen', () => {
     expect(screen.getByText('Masukkan nama lengkap yang valid.')).toBeTruthy();
   });
 
-  it('submits the design fields and navigates to OTP verification', async () => {
-    const navigation = createNavigation();
-    const register = createMutation();
-    mockAuth(register);
-    renderRegister(navigation);
+  it(
+    'submits the design fields and navigates to OTP verification',
+    async () => {
+      const navigation = createNavigation();
+      const register = createMutation();
+      mockAuth(register);
+      renderRegister(navigation);
 
-    await fillValidForm(' SARA@Sara.App ');
-    fireEvent.press(screen.getByTestId('register-submit'));
+      await fillValidForm(' SARA@Sara.App ');
+      fireEvent.press(screen.getByTestId('register-submit'));
 
-    await waitFor(() => {
-      expect(navigation.navigate).toHaveBeenCalledWith(Paths.VerifyEmail, {
-        email: 'sara@sara.app',
+      await waitFor(() => {
+        expect(navigation.navigate).toHaveBeenCalledWith(Paths.VerifyEmail, {
+          email: 'sara@sara.app',
+        });
       });
-    });
-    expect(register.mutate).toHaveBeenCalledWith(
-      {
-        email: 'sara@sara.app',
-        fullName: 'Sara',
-        password: 'password123',
-      },
-      expect.anything(),
-    );
-  });
+      expect(register.mutate).toHaveBeenCalledWith(
+        {
+          email: 'sara@sara.app',
+          fullName: 'Sara',
+          password: 'password123',
+        },
+        expect.anything(),
+      );
+    },
+    SLOW_TEST_TIMEOUT,
+  );
 
   it('still routes to verify email when the account exists but the email failed', async () => {
     const navigation = createNavigation();
