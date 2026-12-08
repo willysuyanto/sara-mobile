@@ -89,7 +89,6 @@
       "passwordLabel": "Password",
       "passwordPlaceholder": "Enter your password",
       "register": "Register",
-      "rememberMe": "Remember me",
       "submit": "Sign in",
       "subtitle": "Continue to your SARA account.",
       "title": "Sign in"
@@ -136,9 +135,17 @@
       "emailPlaceholder": "nama@email.com",
       "hint": "Use the email registered with SARA.",
       "login": "Sign in",
-      "submit": "Send reset link",
-      "subtitle": "Enter your account email to receive a reset link.",
-      "successFallback": "If the email is registered, a reset link has been sent.",
+      "submit": "Send recovery code",
+      "subtitle": "Enter your account email to receive a recovery code.",
+      "successFallback": "If the account is eligible, a recovery code will be sent when allowed.",
+      "completeTitle": "Password reset",
+      "confirmPassword": "Confirm new password",
+      "newPassword": "New password",
+      "resetSubmit": "Save new password",
+      "resetSubtitle": "Choose a new password for your account.",
+      "resetSuccess": "Your password has been reset. Please sign in again.",
+      "resetTitle": "New password",
+      "restart": "Request a new code",
       "title": "Forgot your password?"
     },
     "screen_dashboard": {

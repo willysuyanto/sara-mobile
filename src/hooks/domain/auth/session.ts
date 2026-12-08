@@ -43,8 +43,8 @@ export const useSession = create<{ session: SessionState }>(() => ({
 }));
 
 let activeTokens: ActiveTokens | undefined;
-let isPersisted = false;
 let pendingRefresh: Promise<SessionTokens> | undefined;
+let pendingSignOut: Promise<void> | undefined;
 
 export async function expireSession() {
   await removeToken();
@@ -64,6 +64,9 @@ export async function requestWithAuth(
   path: string,
   options: Omit<AuthRequestOptions, 'token'>,
 ) {
+  if (isSigningOut()) {
+    throw new AuthApiError(UNAUTHORIZED, GENERIC_ERROR_MESSAGE);
+  }
   const current = activeTokens;
   if (!current) {
     await expireSession();
@@ -73,7 +76,7 @@ export async function requestWithAuth(
   try {
     return await authRequest(path, { ...options, token: current.token });
   } catch (error) {
-    if (!isUnauthorized(error)) {
+    if (isSigningOut() || !isUnauthorized(error)) {
       throw error;
     }
 
@@ -101,40 +104,29 @@ export async function requestWithAuth(
   }
 }
 
-export async function saveSession(session: Session, remember = true) {
+export async function saveSession(session: Session) {
+  await pendingSignOut;
   const { user, ...tokens } = session;
   const backend = await getApiBaseUrl();
 
-  if (remember) {
-    const saved = await setGenericPassword(backend, serializeTokens(tokens), {
-      ...keychain,
-      accessible: ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    });
-    if (!saved) {
-      throw new Error('Could not save the session.');
-    }
-  } else {
-    const existing = await getGenericPassword(keychain);
-    if (existing && !(await resetGenericPassword(keychain))) {
-      throw new Error('Could not clear the previous session.');
-    }
+  const saved = await setGenericPassword(backend, serializeTokens(tokens), {
+    ...keychain,
+    accessible: ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+  if (!saved) {
+    throw new Error('Could not save the session.');
   }
 
   activeTokens = tokens;
-  isPersisted = remember;
   useSession.setState({ session: { status: 'signedIn', user } });
   return user;
 }
 
-export async function signOut(clearCache: () => void) {
-  const existing = await getGenericPassword(keychain);
-  if (existing && !(await resetGenericPassword(keychain))) {
-    throw new Error('Could not remove the session.');
-  }
-
-  clearActiveTokens();
-  clearCache();
-  useSession.setState({ session: { showLogin: false, status: 'signedOut' } });
+export function signOut(clearCache: () => void) {
+  pendingSignOut ??= performSignOut(clearCache).finally(() => {
+    pendingSignOut = undefined;
+  });
+  return pendingSignOut;
 }
 
 async function performRefresh(): Promise<SessionTokens> {
@@ -148,7 +140,7 @@ async function performRefresh(): Promise<SessionTokens> {
     throw new AuthApiError(UNAUTHORIZED, GENERIC_ERROR_MESSAGE);
   }
 
-  if (isPersisted) {
+  try {
     const backend = await getApiBaseUrl();
     const saved = await setGenericPassword(
       backend,
@@ -158,14 +150,45 @@ async function performRefresh(): Promise<SessionTokens> {
         accessible: ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
       },
     );
-    if (!saved) {
-      await expireSession();
-      throw new AuthApiError(UNAUTHORIZED, GENERIC_ERROR_MESSAGE);
-    }
+    if (!saved) throw new Error('Could not save rotated tokens.');
+  } catch {
+    await expireSession();
+    throw new AuthApiError(UNAUTHORIZED, GENERIC_ERROR_MESSAGE);
   }
 
   activeTokens = refreshed;
   return refreshed;
+}
+
+async function performSignOut(clearCache: () => void) {
+  // Finish rotating/persisting before revoking and deleting the session.
+  await pendingRefresh?.catch(() => undefined);
+  await revokeSession();
+  const existing = await getGenericPassword(keychain);
+  if (existing && !(await resetGenericPassword(keychain))) {
+    throw new Error('Could not remove the session.');
+  }
+
+  clearActiveTokens();
+  clearCache();
+  useSession.setState({ session: { showLogin: false, status: 'signedOut' } });
+}
+
+async function revokeSession() {
+  if (!activeTokens) return;
+  try {
+    await AuthServices.logout(activeTokens.token);
+    return;
+  } catch (error) {
+    if (!isUnauthorized(error)) throw error;
+  }
+  if (!activeTokens.refreshToken) return;
+  try {
+    const refreshed = await refreshSessionTokens();
+    await AuthServices.logout(refreshed.token);
+  } catch (error) {
+    if (!isUnauthorized(error)) throw error;
+  }
 }
 
 let pendingRestore: Promise<void> | undefined;
@@ -196,7 +219,6 @@ async function checkStoredSession() {
     }
 
     activeTokens = stored;
-    isPersisted = true;
 
     try {
       const user = await fetchProfile();
@@ -219,7 +241,6 @@ async function checkStoredSession() {
 
 function clearActiveTokens() {
   activeTokens = undefined;
-  isPersisted = false;
 }
 
 async function fetchProfile() {
@@ -239,6 +260,10 @@ function isSessionInvalid(error: unknown) {
     error instanceof AuthApiError &&
     (error.status === UNAUTHORIZED || error.status === USER_NOT_FOUND)
   );
+}
+
+function isSigningOut() {
+  return pendingSignOut !== undefined;
 }
 
 function isUnauthorized(error: unknown) {

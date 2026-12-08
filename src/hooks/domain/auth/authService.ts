@@ -4,6 +4,7 @@ import type {
   MeUser,
   RegisterPayload,
   ResendOtpPayload,
+  ResetPasswordPayload,
   Session,
   SessionTokens,
   VerifyEmailPayload,
@@ -16,6 +17,7 @@ import { getInstance } from '@/services/instance';
 
 import {
   meUserSchema,
+  resetOtpResultSchema,
   sessionSchema,
   sessionTokensSchema,
   tokenSchema,
@@ -25,6 +27,7 @@ const GENERIC_ERROR_MESSAGE = 'common_error';
 const NETWORK_ERROR_STATUS = 0;
 const NO_RETRY = 0;
 const UNAUTHORIZED_STATUS = 401;
+const NO_CONTENT_STATUS = 204;
 
 const messageResponseSchema = z.object({
   message: z.string(),
@@ -43,6 +46,11 @@ const refreshResponseSchema = z.object({
 
 const meResponseSchema = z.object({
   data: meUserSchema,
+  success: z.literal(true),
+});
+
+const resetOtpResponseSchema = z.object({
+  data: resetOtpResultSchema,
   success: z.literal(true),
 });
 
@@ -97,7 +105,9 @@ export async function authRequest(path: string, options: AuthRequestOptions) {
         ? {}
         : { headers: { Authorization: `Bearer ${options.token}` } }),
     });
-    return await response.json();
+    return response.status === NO_CONTENT_STATUS
+      ? undefined
+      : await response.json();
   } catch (error) {
     throw await toAuthApiError(error);
   }
@@ -144,6 +154,10 @@ export const AuthServices = {
     return parseResponse(loginResponseSchema, body).data;
   },
 
+  logout: async (token: string) => {
+    await authRequest('auth/logout', { method: 'post', token });
+  },
+
   me: async (token: string): Promise<MeUser> => {
     if (!tokenSchema.safeParse(token).success) {
       throw new AuthApiError(UNAUTHORIZED_STATUS, GENERIC_ERROR_MESSAGE);
@@ -176,11 +190,27 @@ export const AuthServices = {
     return parseResponse(messageResponseSchema, body);
   },
 
+  resetPassword: async (payload: ResetPasswordPayload) => {
+    const body = await authRequest('auth/reset-password', {
+      json: payload,
+      method: 'post',
+    });
+    return parseResponse(messageResponseSchema, body);
+  },
+
   verifyEmail: async (payload: VerifyEmailPayload) => {
     const body = await authRequest('auth/verify-email', {
       json: payload,
       method: 'post',
     });
     return parseResponse(messageResponseSchema, body);
+  },
+
+  verifyResetOtp: async (payload: VerifyEmailPayload) => {
+    const body = await authRequest('auth/verify-reset-otp', {
+      json: payload,
+      method: 'post',
+    });
+    return parseResponse(resetOtpResponseSchema, body).data;
   },
 };

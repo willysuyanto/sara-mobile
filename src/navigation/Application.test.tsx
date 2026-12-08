@@ -73,7 +73,7 @@ it('opens the dashboard when the saved token is valid', async () => {
   ).toBeOnTheScreen();
 });
 
-it('opens the dashboard after sign-in and secure token storage', async () => {
+it('always stores the session securely before opening the dashboard after sign-in', async () => {
   jest.spyOn(AuthServices, 'login').mockResolvedValue({
     ...sessionTokens,
     user,
@@ -90,7 +90,6 @@ it('opens the dashboard after sign-in and secure token storage', async () => {
   await act(async () => {
     await Promise.resolve();
   });
-  fireEvent.press(screen.getByTestId('login-remember'));
   fireEvent.press(screen.getByTestId('login-submit'));
 
   expect(

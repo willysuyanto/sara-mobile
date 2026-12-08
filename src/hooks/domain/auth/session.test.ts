@@ -73,6 +73,7 @@ beforeEach(async () => {
   jest.mocked(getGenericPassword).mockResolvedValue(credentials);
   await expireSession();
   jest.clearAllMocks();
+  jest.spyOn(AuthServices, 'logout').mockResolvedValue();
   useSession.setState(useSession.getInitialState());
 });
 
@@ -102,19 +103,31 @@ it('does not open a session if secure storage rejects the write', async () => {
   expect(useSession.getState().session.status).toBe('checking');
 });
 
-it('keeps a non-remembered session in memory and clears stored credentials', async () => {
-  await expect(saveSession(session, false)).resolves.toEqual(user);
+it('restores the securely saved login session when the app opens again', async () => {
+  await saveSession(session);
+  const savedPassword = jest.mocked(setGenericPassword).mock.calls[0][1];
+  jest
+    .mocked(getGenericPassword)
+    .mockResolvedValueOnce({ ...credentials, password: savedPassword });
+  jest
+    .spyOn(AuthServices, 'me')
+    .mockResolvedValueOnce({ ...user, emailVerified: true });
+  useSession.setState(useSession.getInitialState());
 
-  expect(setGenericPassword).not.toHaveBeenCalled();
-  expect(resetGenericPassword).toHaveBeenCalledWith(keychain);
-  expect(useSession.getState().session).toEqual({ status: 'signedIn', user });
+  await restoreSession();
+
+  expect(AuthServices.me).toHaveBeenCalledWith(token);
+  expect(useSession.getState().session).toMatchObject({
+    status: 'signedIn',
+    user,
+  });
 });
 
-it('does not open a non-remembered session if an old token cannot be removed', async () => {
-  jest.mocked(resetGenericPassword).mockResolvedValueOnce(false);
-
-  await expect(saveSession(session, false)).rejects.toThrow();
-
+it('does not open a session when secure storage throws', async () => {
+  jest
+    .mocked(setGenericPassword)
+    .mockRejectedValueOnce(new Error('Keychain unavailable'));
+  await expect(saveSession(session)).rejects.toThrow('Keychain unavailable');
   expect(useSession.getState().session.status).toBe('checking');
 });
 
@@ -217,7 +230,7 @@ it('keeps the saved token on a transient failure and can retry', async () => {
 });
 
 it('shares one refresh request across concurrent callers', async () => {
-  await saveSession(session, false);
+  await saveSession(session);
   const refresh = jest
     .spyOn(AuthServices, 'refresh')
     .mockResolvedValue(rotatedTokens);
@@ -233,7 +246,7 @@ it('shares one refresh request across concurrent callers', async () => {
 });
 
 it('retries an authenticated request once after refreshing on 401', async () => {
-  await saveSession(session, false);
+  await saveSession(session);
   const request = jest
     .spyOn(AuthApi, 'authRequest')
     .mockRejectedValueOnce(new AuthApiError(UNAUTHORIZED, 'Expired'))
@@ -255,7 +268,7 @@ it('retries an authenticated request once after refreshing on 401', async () => 
 });
 
 it('keeps the session when refresh fails transiently', async () => {
-  await saveSession(session, false);
+  await saveSession(session);
   const clear = jest.spyOn(queryClient, 'clear');
   jest
     .spyOn(AuthApi, 'authRequest')
@@ -297,7 +310,7 @@ it('keeps the session and its cache if secure sign-out fails', async () => {
   expect(useSession.getState().session.status).toBe('signedIn');
 });
 
-it('signs out a non-remembered session that has no stored token', async () => {
+it('signs out when secure storage already has no saved token', async () => {
   const clearCache = jest.fn();
   useSession.setState({ session: { status: 'signedIn', user } });
   jest.mocked(getGenericPassword).mockResolvedValueOnce(false);
@@ -306,5 +319,124 @@ it('signs out a non-remembered session that has no stored token', async () => {
 
   expect(resetGenericPassword).not.toHaveBeenCalled();
   expect(clearCache).toHaveBeenCalledTimes(1);
+  expect(useSession.getState().session.status).toBe('signedOut');
+});
+
+it('revokes the backend session before clearing local credentials', async () => {
+  await saveSession(session);
+  const clearCache = jest.fn();
+  jest.spyOn(AuthServices, 'logout').mockImplementation((accessToken) => {
+    expect(accessToken).toBe(token);
+    expect(useSession.getState().session.status).toBe('signedIn');
+    expect(clearCache).not.toHaveBeenCalled();
+    return Promise.resolve();
+  });
+
+  await signOut(clearCache);
+
+  expect(AuthServices.logout).toHaveBeenCalledTimes(1);
+  expect(resetGenericPassword).toHaveBeenCalledWith(keychain);
+  expect(clearCache).toHaveBeenCalledTimes(1);
+  expect(useSession.getState().session.status).toBe('signedOut');
+});
+
+it('keeps the session if backend logout cannot be confirmed', async () => {
+  await saveSession(session);
+  jest.mocked(resetGenericPassword).mockClear();
+  jest.mocked(AuthServices.logout).mockRejectedValueOnce(new Error('Offline'));
+  const clearCache = jest.fn();
+
+  await expect(signOut(clearCache)).rejects.toThrow('Offline');
+
+  expect(resetGenericPassword).not.toHaveBeenCalled();
+  expect(clearCache).not.toHaveBeenCalled();
+  expect(useSession.getState().session.status).toBe('signedIn');
+});
+
+it('refreshes an expired access token to revoke its session', async () => {
+  await saveSession(session);
+  jest
+    .mocked(AuthServices.logout)
+    .mockRejectedValueOnce(new AuthApiError(UNAUTHORIZED, 'Expired'));
+  jest.spyOn(AuthServices, 'refresh').mockResolvedValueOnce(rotatedTokens);
+
+  await signOut(jest.fn());
+
+  expect(AuthServices.logout).toHaveBeenNthCalledWith(1, token);
+  expect(AuthServices.logout).toHaveBeenNthCalledWith(2, rotatedToken);
+  expect(useSession.getState().session.status).toBe('signedOut');
+});
+
+it('clears a session whose access and refresh tokens are already invalid', async () => {
+  await saveSession(session);
+  jest
+    .mocked(AuthServices.logout)
+    .mockRejectedValueOnce(new AuthApiError(UNAUTHORIZED, 'Revoked'));
+  jest
+    .spyOn(AuthServices, 'refresh')
+    .mockRejectedValueOnce(new AuthApiError(UNAUTHORIZED, 'Revoked'));
+
+  await signOut(jest.fn());
+
+  expect(useSession.getState().session.status).toBe('signedOut');
+  expect(resetGenericPassword).toHaveBeenCalledWith(keychain);
+});
+
+it('does not reuse a consumed refresh token after a thrown keychain write', async () => {
+  await saveSession(session);
+  jest
+    .mocked(setGenericPassword)
+    .mockRejectedValueOnce(new Error('Keychain unavailable'));
+  const refresh = jest
+    .spyOn(AuthServices, 'refresh')
+    .mockResolvedValue(rotatedTokens);
+
+  await expect(refreshSessionTokens()).rejects.toMatchObject({
+    status: UNAUTHORIZED,
+  });
+  await expect(refreshSessionTokens()).rejects.toMatchObject({
+    status: UNAUTHORIZED,
+  });
+
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(useSession.getState().session.status).toBe('signedOut');
+});
+
+it('waits for an in-flight token write before completing logout', async () => {
+  await saveSession(session);
+  jest.spyOn(AuthServices, 'refresh').mockResolvedValueOnce(rotatedTokens);
+  let finishWrite: (() => void) | undefined;
+  let writeStarted: (() => void) | undefined;
+  const started = new Promise<void>((resolve) => {
+    writeStarted = resolve;
+  });
+  jest.mocked(setGenericPassword).mockImplementationOnce(async () => {
+    writeStarted?.();
+    await new Promise<void>((resolve) => {
+      finishWrite = resolve;
+    });
+    return credentials;
+  });
+  const refreshing = refreshSessionTokens();
+  await started;
+  const signingOut = signOut(jest.fn());
+
+  await expect(
+    requestWithAuth('dashboard/overview', { method: 'get' }),
+  ).rejects.toMatchObject({ status: UNAUTHORIZED });
+  expect(AuthServices.logout).not.toHaveBeenCalled();
+  finishWrite?.();
+  await refreshing;
+  await signingOut;
+
+  expect(AuthServices.logout).toHaveBeenCalledWith(rotatedToken);
+  expect(
+    jest.mocked(resetGenericPassword).mock.invocationCallOrder.at(-1),
+  ).toBeGreaterThan(
+    jest.mocked(setGenericPassword).mock.invocationCallOrder.at(-1) ?? 0,
+  );
+  await expect(refreshSessionTokens()).rejects.toMatchObject({
+    status: UNAUTHORIZED,
+  });
   expect(useSession.getState().session.status).toBe('signedOut');
 });

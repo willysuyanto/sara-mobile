@@ -104,14 +104,15 @@ const fillCredentials = async (
 };
 
 describe('Login screen', () => {
-  it('renders the Meridian title, fields, remember option and actions', () => {
+  it('renders the login fields and actions without a remember option', () => {
     mockAuth();
     renderLogin();
 
     expect(screen.getByText('Lanjutkan ke akun SARA-mu.')).toBeTruthy();
     expect(screen.getByText('Email')).toBeTruthy();
     expect(screen.getByText('Kata sandi')).toBeTruthy();
-    expect(screen.getByText('Ingat saya')).toBeTruthy();
+    expect(screen.queryByText('Ingat saya')).toBeNull();
+    expect(screen.queryByTestId('login-remember')).toBeNull();
     expect(screen.getByText('Lupa kata sandi?')).toBeTruthy();
     expect(screen.getByTestId('login-submit')).toBeTruthy();
   });
@@ -163,10 +164,7 @@ describe('Login screen', () => {
 
     await waitFor(() => {
       expect(login.mutate).toHaveBeenCalledWith(
-        {
-          credentials: { email: 'sara@sara.app', password: ' a ' },
-          remember: false,
-        },
+        { email: 'sara@sara.app', password: ' a ' },
         expect.anything(),
       );
     });
@@ -183,35 +181,12 @@ describe('Login screen', () => {
 
     await waitFor(() => {
       expect(login.mutate).toHaveBeenCalledWith(
-        {
-          credentials: { email: 'sara@sara.app', password: 'password123' },
-          remember: false,
-        },
+        { email: 'sara@sara.app', password: 'password123' },
         expect.anything(),
       );
     });
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(navigation.reset).not.toHaveBeenCalled();
-  });
-
-  it('keeps the session only for this run unless remember me is checked', async () => {
-    const login = createMutation();
-    mockAuth(login);
-    renderLogin();
-
-    await fillCredentials();
-    fireEvent.press(screen.getByTestId('login-remember'));
-    fireEvent.press(screen.getByTestId('login-submit'));
-
-    await waitFor(() => {
-      expect(login.mutate).toHaveBeenCalledWith(
-        {
-          credentials: { email: 'sara@sara.app', password: 'password123' },
-          remember: true,
-        },
-        expect.anything(),
-      );
-    });
   });
 
   it('normalizes the email before submitting', async () => {
@@ -224,10 +199,7 @@ describe('Login screen', () => {
 
     await waitFor(() => {
       expect(login.mutate).toHaveBeenCalledWith(
-        {
-          credentials: { email: 'sara@sara.app', password: 'password123' },
-          remember: false,
-        },
+        { email: 'sara@sara.app', password: 'password123' },
         expect.anything(),
       );
     });

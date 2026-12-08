@@ -11,7 +11,7 @@ import type { RootScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { Button, Text } from '@/components/atoms';
-import { Checkbox, FormInput } from '@/components/molecules';
+import { FormInput } from '@/components/molecules';
 import { AuthTemplate } from '@/components/templates';
 
 const EMAIL_NOT_VERIFIED_STATUS = 403;
@@ -33,7 +33,6 @@ function Login({ navigation, route }: RootScreenProps<Paths.Login>) {
   const { useLogin } = useAuth();
   const login = useLogin();
   const [errorMessage, setErrorMessage] = useState<string>();
-  const [remember, setRemember] = useState(false);
 
   const { control, handleSubmit } = useZodForm(loginSchema, {
     defaultValues: {
@@ -44,28 +43,25 @@ function Login({ navigation, route }: RootScreenProps<Paths.Login>) {
 
   const onSubmit = handleSubmit((values) => {
     setErrorMessage(undefined);
-    login.mutate(
-      { credentials: values, remember },
-      {
-        onError: (error) => {
-          if (
-            error instanceof AuthApiError &&
-            error.status === EMAIL_NOT_VERIFIED_STATUS &&
-            error.code === 'EMAIL_NOT_VERIFIED'
-          ) {
-            navigation.navigate(Paths.VerifyEmail, { email: values.email });
-            return;
-          }
-          setErrorMessage(
-            error instanceof AuthApiError &&
-              (error.status === INVALID_CREDENTIALS_STATUS ||
-                error.status === INVALID_INPUT_STATUS)
-              ? t('screen_login.invalidCredentials')
-              : toErrorMessage(error, t(GENERIC_ERROR_MESSAGE)),
-          );
-        },
+    login.mutate(values, {
+      onError: (error) => {
+        if (
+          error instanceof AuthApiError &&
+          error.status === EMAIL_NOT_VERIFIED_STATUS &&
+          error.code === 'EMAIL_NOT_VERIFIED'
+        ) {
+          navigation.navigate(Paths.VerifyEmail, { email: values.email });
+          return;
+        }
+        setErrorMessage(
+          error instanceof AuthApiError &&
+            (error.status === INVALID_CREDENTIALS_STATUS ||
+              error.status === INVALID_INPUT_STATUS)
+            ? t('screen_login.invalidCredentials')
+            : toErrorMessage(error, t(GENERIC_ERROR_MESSAGE)),
+        );
       },
-    );
+    });
   });
 
   const goBack = useCallback(() => {
@@ -128,17 +124,10 @@ function Login({ navigation, route }: RootScreenProps<Paths.Login>) {
         style={[
           layout.row,
           layout.itemsCenter,
-          layout.justifyBetween,
+          layout.justifyEnd,
           gutters.gap_12,
         ]}
       >
-        <Checkbox
-          checked={remember}
-          label={t('screen_login.rememberMe')}
-          onChange={setRemember}
-          testID="login-remember"
-        />
-
         <Pressable
           accessibilityRole="button"
           hitSlop={FORGOT_HIT_SLOP}

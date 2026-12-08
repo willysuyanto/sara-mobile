@@ -7,6 +7,7 @@ const FULL_NAME_MIN_LENGTH = 2;
 const FULL_NAME_MAX_LENGTH = 100;
 const OTP_LENGTH = 6;
 const REFRESH_TOKEN_HEX_LENGTH = 64;
+const RESET_TOKEN_LIFETIME_SECONDS = 600;
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*\d)\S+$/i;
 const NAME_LETTER_PATTERN = /\p{L}/u;
@@ -90,6 +91,23 @@ export const refreshTokenSchema = z
   .string()
   .regex(REFRESH_TOKEN_PATTERN, 'common_error');
 
+export const resetPasswordSchema = z
+  .object({
+    confirmPassword: registrationPassword,
+    email,
+    newPassword: registrationPassword,
+    resetToken: refreshTokenSchema,
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    message: 'validation_password_mismatch',
+    path: ['confirmPassword'],
+  });
+
+export const resetOtpResultSchema = z.object({
+  expiresIn: z.literal(RESET_TOKEN_LIFETIME_SECONDS),
+  resetToken: refreshTokenSchema,
+});
+
 export const sessionTokensSchema = z.object({
   expiresIn: z.number().int().positive(),
   refreshExpiresAt: z.string(),
@@ -108,6 +126,7 @@ export type LoginPayload = z.infer<typeof loginSchema>;
 export type MeUser = z.infer<typeof meUserSchema>;
 export type RegisterPayload = z.infer<typeof registerSchema>;
 export type ResendOtpPayload = z.infer<typeof resendOtpSchema>;
+export type ResetPasswordPayload = z.infer<typeof resetPasswordSchema>;
 export type Session = z.infer<typeof sessionSchema>;
 export type SessionTokens = z.infer<typeof sessionTokensSchema>;
 export type VerifyEmailPayload = z.infer<typeof verifyEmailSchema>;

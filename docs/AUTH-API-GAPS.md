@@ -1,124 +1,99 @@
 # Auth API gaps
 
-The Meridian auth flow (Splash → Welcome → Login → Register → OTP → Forgot
-Password) is implemented in the app. The API calls below are **client
-expectations**, not confirmed backend behavior.
+The auth flow implements registration, email verification, login, session
+restoration, token rotation, logout, and OTP-based password recovery against the
+[deployed API reference](https://sara-api.duckdns.org/api#group-authentication).
+Mocked tests verify client behavior, not live backend compatibility.
 
 ## Implemented against existing endpoints
 
-| Screen          | Request                     | Current contract                                                                                                         |
-| --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Login           | `POST auth/login`           | `{ email, password }` → `{ success: true, data: { token, refreshToken, expiresIn, refreshExpiresAt, sessionId, user } }` |
-| Token refresh   | `POST auth/refresh`         | `{ refreshToken }` → `{ success: true, data: { token, refreshToken, expiresIn, refreshExpiresAt, sessionId } }`          |
-| Register        | `POST auth/register`        | `{ fullName, email, password }` → `{ success: true, message }`                                                           |
-| OTP verify      | `POST auth/verify-email`    | `{ email, code }` → `{ success: true, message }`                                                                         |
-| OTP resend      | `POST auth/resend-otp`      | `{ email }` → `{ success: true, message }`                                                                               |
-| Session restore | `GET auth/me`               | Bearer token → `{ success: true, data: user }`                                                                           |
-| Forgot password | `POST auth/forgot-password` | **Expected** (see below)                                                                                                 |
+| Screen          | Request                      | Current contract                                                                                                         |
+| --------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Login           | `POST auth/login`            | `{ email, password }` → `{ success: true, data: { token, refreshToken, expiresIn, refreshExpiresAt, sessionId, user } }` |
+| Token refresh   | `POST auth/refresh`          | `{ refreshToken }` → `{ success: true, data: { token, refreshToken, expiresIn, refreshExpiresAt, sessionId } }`          |
+| Register        | `POST auth/register`         | `{ fullName, email, password }` → `{ success: true, message }`                                                           |
+| OTP verify      | `POST auth/verify-email`     | `{ email, code }` → `{ success: true, message }`                                                                         |
+| OTP resend      | `POST auth/resend-otp`       | `{ email }` → `{ success: true, message }`                                                                               |
+| Session restore | `GET auth/me`                | Bearer token → `{ success: true, data: user }`                                                                           |
+| Forgot password | `POST auth/forgot-password`  | `{ email }` → `{ success: true, message }`; requests or resends a recovery OTP                                           |
+| Recovery verify | `POST auth/verify-reset-otp` | `{ email, code }` → `{ success: true, data: { resetToken, expiresIn: 600 } }`                                            |
+| Password reset  | `POST auth/reset-password`   | `{ email, resetToken, newPassword, confirmPassword }` → `{ success: true, message }`                                     |
+| Logout          | `POST auth/logout`           | Bearer token → `204`, no response body                                                                                   |
 
-## 1. Missing forgot-password endpoint
+## 1. Password recovery
 
-The app now calls:
+Recovery stays in the Forgot Password screen:
 
-```http
-POST auth/forgot-password
-Content-Type: application/json
+1. Request a code with the account email. The API returns a neutral response for
+   unknown or ineligible accounts; the app does not infer whether an account exists.
+2. Submit the six-digit code, preserving leading zeroes. Recovery OTPs expire
+   after five minutes; resend uses `auth/forgot-password` with a 60-second cooldown,
+   not the email-verification resend endpoint.
+3. Exchange the OTP for a one-use reset token valid for ten minutes. Keep that
+   proof in memory only, never in navigation parameters or persistent storage.
+4. Submit matching new passwords with the email and reset token. On success,
+   clear the proof/password form and mutation state, then offer a return to Login
+   with the email prefilled. No session is created by password recovery.
 
-{ "email": "user@example.com" }
-```
+Invalid/expired proofs and rate limits are shown using the server error message.
+Users can restart recovery if the reset proof expires. The server is authoritative
+for expiry, attempt limits, password validation, and session revocation.
 
-Expected response:
+## 2. Persistent sessions and token refresh
 
-```json
-{
-  "success": true,
-  "message": "If this address is registered, a reset link was sent."
-}
-```
-
-Requirements:
-
-- Return the same `200` response for registered and unregistered addresses to
-  avoid account enumeration.
-- Rate-limit by account and IP.
-- The link should open the app or a web reset page. No reset-token contract exists yet.
-
-## 2. Password reset is not implemented in this pass
-
-The FigCraft design also contains New Password and result screens (`3679`,
-`3681`, `5964`). They need a backend contract before implementation:
-
-```http
-POST auth/reset-password
-{ "token": "...", "password": "..." }
-```
-
-Also needed:
-
-- reset-token lifetime and single-use behavior,
-- deep-link scheme (for example `saramobile://reset-password?token=...`),
-- response when the token is expired or already used.
-
-## 3. Remember me and token refresh
-
-The backend now returns a rotating refresh-token bundle from login. The app stores
-that bundle in the keychain when “Ingat saya” is checked and keeps it in memory
-when it is unchecked.
+The backend returns a rotating refresh-token bundle from login. Every successful
+login stores that bundle securely in the device keychain before opening the
+signed-in screens. There is no “Remember me” option or memory-only session mode.
+Reopening the app restores the saved session and refreshes expired access tokens;
+server-side expiry or revocation still requires logging in again.
 
 Implemented client behavior:
 
 - access tokens are attached as `Authorization: Bearer ...`;
 - a `401` triggers one single-flight `POST auth/refresh`, then the request is
   retried once;
-- rotated tokens are persisted atomically for remembered sessions;
+- rotated tokens are persisted atomically for every session;
+- a rejected or thrown persistence failure invalidates the local session so the
+  consumed refresh token is not reused;
 - a rejected refresh clears the session and cached data;
 - network/5xx refresh failures keep the session so the user can retry;
 - legacy sessions that stored only an access token still restore, but require
   login when that token expires.
 
-Still outside the app: server-side logout/revocation (`POST auth/logout`) is not
-called yet; local sign-out only clears the device session.
+Logout waits for an in-flight rotation/write, calls `POST auth/logout`, then
+removes local credentials and cached data. An expired access token is refreshed
+once to revoke the session. Already-revoked sessions are cleared locally.
+Network/server errors leave the session available for retry and show the existing
+sign-out error; the app does not claim successful revocation while offline.
+Legacy access-only tokens cannot use individual-session logout (409); logout-all
+is not invoked automatically because it would revoke the user's other devices.
 
-## 4. Registration consent is client-only
+## 3. Registration consent is client-only
 
-The design requires accepting Terms & Conditions and the Privacy Policy. The app
-blocks submission until the checkbox is checked, but the current register payload
-does not include consent because the backend contract has no such field.
+The app blocks registration until Terms & Conditions and the Privacy Policy are
+accepted, but does not submit a server-side legal acknowledgement.
 
-Needed:
-
-- legal URLs for Terms and Privacy,
-- a consent field and timestamp stored server-side, for example:
-
-```http
-POST auth/register
-{
-  "fullName": "Jane Doe",
-  "email": "user@example.com",
-  "password": "...",
-  "acceptedTerms": true,
-  "termsVersion": "2026-12"
-}
-```
+The deployed portal and its linked GitHub OpenAPI differ: the newer GitHub file
+adds legal metadata/consent endpoints and mode-dependent registration fields
+(`acceptedTerms`, `termsVersion`, `acceptedPrivacy`, `privacyVersion`). Confirm the
+deployed contract and legal mode before integrating these fields; blindly sending
+them can fail in disabled mode, while omitting them fails in required mode.
 
 The checkbox is intentionally **not** pre-checked, despite the FigCraft master
 showing a checked state.
 
-## 5. OTP success does not create a session
+## 4. OTP success does not create a session
 
-`POST auth/verify-email` currently returns a message, not a token. The app
-therefore returns the user to Login with the email prefilled. If the design’s
-“Akun siap” result screen should continue directly into the app, the verify
-endpoint must return a session:
+`POST auth/verify-email` returns a message, not a token. The app correctly returns
+the user to Login with the email prefilled. Verified accounts do not need another
+OTP at login.
 
-```json
-{
-  "success": true,
-  "data": { "token": "...", "user": { "id": 1, "name": "...", "email": "..." } }
-}
-```
+## Remaining account features
 
-## 6. Register/verify copy
+Change password, profile editing/photos, logout-all, session listing, and individual
+session revocation are documented by the API but not implemented in the app.
+
+## 5. Register/verify copy
 
 The FigCraft login intro contained `Lanjutkan ke akun SARA. kamu.`. The app uses
 the corrected copy `Lanjutkan ke akun SARA-mu.`. No API impact.

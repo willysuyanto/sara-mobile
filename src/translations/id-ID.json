@@ -86,7 +86,6 @@
       "passwordLabel": "Kata sandi",
       "passwordPlaceholder": "Masukkan kata sandi",
       "register": "Daftar",
-      "rememberMe": "Ingat saya",
       "submit": "Masuk",
       "subtitle": "Lanjutkan ke akun SARA-mu.",
       "title": "Masuk"
@@ -133,9 +132,17 @@
       "emailPlaceholder": "nama@email.com",
       "hint": "Gunakan email yang terdaftar di SARA.",
       "login": "Masuk",
-      "submit": "Kirim tautan reset",
-      "subtitle": "Masukkan email akunmu untuk menerima tautan reset.",
-      "successFallback": "Jika email terdaftar, tautan reset telah dikirim.",
+      "submit": "Kirim kode pemulihan",
+      "subtitle": "Masukkan email akunmu untuk menerima kode pemulihan.",
+      "successFallback": "Jika akun memenuhi syarat, kode pemulihan akan dikirim saat diizinkan.",
+      "completeTitle": "Kata sandi direset",
+      "confirmPassword": "Konfirmasi kata sandi baru",
+      "newPassword": "Kata sandi baru",
+      "resetSubmit": "Simpan kata sandi baru",
+      "resetSubtitle": "Pilih kata sandi baru untuk akunmu.",
+      "resetSuccess": "Kata sandimu telah direset. Silakan masuk lagi.",
+      "resetTitle": "Kata sandi baru",
+      "restart": "Minta kode baru",
       "title": "Lupa kata sandi?"
     },
     "screen_dashboard": {

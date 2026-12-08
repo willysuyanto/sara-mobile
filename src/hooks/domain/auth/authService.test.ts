@@ -1,7 +1,12 @@
 import type { Input } from 'ky';
 
 import { AuthApiError, AuthServices } from './authService';
-import { loginSchema, registerSchema, verifyEmailSchema } from './schema';
+import {
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
+} from './schema';
 
 const mockFetch = jest.fn<Promise<Response>, [Input]>();
 let lastRequestBody: string | undefined;
@@ -322,7 +327,7 @@ it('requires consent before registration can be submitted', () => {
   ).toBe(true);
 });
 
-it('requests a reset link through the documented endpoint', async () => {
+it('requests a recovery OTP through the documented endpoint', async () => {
   mockResponse(
     {
       message: 'If this address is registered, a code was sent.',
@@ -357,4 +362,83 @@ it('requires an exact six digit OTP', () => {
     verifyEmailSchema.safeParse({ code: '1234567', email: 'user@example.com' })
       .success,
   ).toBe(false);
+});
+
+it('accepts an empty 204 logout response and sends the bearer token', async () => {
+  mockFetch.mockResolvedValueOnce(new Response(undefined, { status: 204 }));
+
+  await expect(AuthServices.logout(token)).resolves.toBeUndefined();
+
+  expect(getRequest().url).toBe('https://api.test/auth/logout');
+  expect(getRequest().method).toBe('POST');
+  expect(getRequest().headers.get('Authorization')).toBe(`Bearer ${token}`);
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+});
+
+it('exchanges a recovery OTP for its one-use reset token', async () => {
+  const result = { expiresIn: 600, resetToken: refreshToken };
+  mockResponse({ data: result, success: true });
+
+  await expect(
+    AuthServices.verifyResetOtp({ code: '123456', email: user.email }),
+  ).resolves.toEqual(result);
+
+  expect(getRequest().url).toBe('https://api.test/auth/verify-reset-otp');
+  expect(getRequest().method).toBe('POST');
+  expect(getRequest().headers.get('Authorization')).toBeNull();
+  expect(getRequestBody()).toEqual({ code: '123456', email: user.email });
+});
+
+it.each([
+  { expiresIn: 600, resetToken: 'invalid' },
+  { expiresIn: 600 },
+  { expiresIn: 900, resetToken: refreshToken },
+])('rejects a malformed recovery proof: %j', async (data) => {
+  mockResponse({ data, success: true });
+  await expect(
+    AuthServices.verifyResetOtp({ code: '123456', email: user.email }),
+  ).rejects.toMatchObject({ status: 0 });
+});
+
+it('resets the password using the documented payload without a bearer', async () => {
+  const payload = {
+    confirmPassword: 'NewPassw0rd!',
+    email: user.email,
+    newPassword: 'NewPassw0rd!',
+    resetToken: refreshToken,
+  };
+  mockResponse({ message: 'Please log in again', success: true });
+
+  await expect(AuthServices.resetPassword(payload)).resolves.toEqual({
+    message: 'Please log in again',
+    success: true,
+  });
+
+  expect(getRequest().url).toBe('https://api.test/auth/reset-password');
+  expect(getRequest().method).toBe('POST');
+  expect(getRequest().headers.get('Authorization')).toBeNull();
+  expect(getRequestBody()).toEqual(payload);
+});
+
+it('rejects mismatched or weak replacement passwords', () => {
+  const payload = {
+    confirmPassword: 'Different1!',
+    email: user.email,
+    newPassword: 'NewPassw0rd!',
+    resetToken: refreshToken,
+  };
+  expect(resetPasswordSchema.safeParse(payload).success).toBe(false);
+  expect(
+    resetPasswordSchema.safeParse({
+      ...payload,
+      confirmPassword: 'short',
+      newPassword: 'short',
+    }).success,
+  ).toBe(false);
+  expect(
+    resetPasswordSchema.safeParse({
+      ...payload,
+      confirmPassword: payload.newPassword,
+    }).success,
+  ).toBe(true);
 });

@@ -5,16 +5,11 @@ import { useMutation } from '@tanstack/react-query';
 import { AuthServices } from './authService';
 import { saveSession } from './session';
 
-type LoginMutationInput = {
-  readonly credentials: LoginPayload;
-  readonly remember: boolean;
-};
-
 const useLoginMutation = () =>
   useMutation({
     gcTime: 0,
-    mutationFn: async ({ credentials, remember }: LoginMutationInput) =>
-      saveSession(await AuthServices.login(credentials), remember),
+    mutationFn: async (credentials: LoginPayload) =>
+      saveSession(await AuthServices.login(credentials)),
   });
 
 const useRegisterMutation = () =>
@@ -32,10 +27,18 @@ const useForgotPasswordMutation = () =>
 const useVerifyEmailMutation = () =>
   useMutation({ gcTime: 0, mutationFn: AuthServices.verifyEmail });
 
+const useVerifyResetOtpMutation = () =>
+  useMutation({ gcTime: 0, mutationFn: AuthServices.verifyResetOtp });
+
+const useResetPasswordMutation = () =>
+  useMutation({ gcTime: 0, mutationFn: AuthServices.resetPassword });
+
 export const useAuth = () => ({
   useForgotPassword: useForgotPasswordMutation,
   useLogin: useLoginMutation,
   useRegister: useRegisterMutation,
   useResendOtp: useResendOtpMutation,
+  useResetPassword: useResetPasswordMutation,
   useVerifyEmail: useVerifyEmailMutation,
+  useVerifyResetOtp: useVerifyResetOtpMutation,
 });
