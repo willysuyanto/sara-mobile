@@ -8,6 +8,7 @@ import ky from 'ky';
 const FETCH_TIMEOUT_MILLISECONDS = 3000;
 const MINIMUM_FETCH_INTERVAL_MILLISECONDS = 300_000;
 const MAXIMUM_PORT = 65_535;
+const NETWORK_LOG_BODY_LIMIT = 8000;
 const BASE_URL_PATTERN =
   /^https?:\/\/[\da-z](?:[\da-z-]*[\da-z])?(?:\.[\da-z](?:[\da-z-]*[\da-z])?)*(?::(\d{1,5}))?(?:\/[^\s#?\\]*)?$/i;
 
@@ -36,6 +37,14 @@ async function createInstance() {
     headers: {
       Accept: 'application/json',
     },
+    hooks: {
+      afterResponse: [
+        async (request, _options, response) => {
+          await logApiResponse(request, response);
+        },
+      ],
+      beforeRequest: [logApiRequest],
+    },
     prefixUrl: await getApiBaseUrl(),
   });
 }
@@ -62,6 +71,46 @@ function isBaseUrl(value: string) {
   return match !== null && Number(match[1] || 0) <= MAXIMUM_PORT;
 }
 
+function logApiRequest(request: Request) {
+  if (shouldLogNetwork()) {
+    console.warn(`[api] -> ${request.method} ${request.url}`);
+  }
+}
+
+async function logApiResponse(request: Request, response: Response) {
+  if (!shouldLogNetwork()) {
+    return;
+  }
+
+  const isAuth = request.url.includes('/auth/');
+  const contentType = response.headers.get('content-type') ?? '';
+  const body =
+    isAuth || !contentType.includes('json')
+      ? ''
+      : await readResponseBody(response);
+  const suffix = isAuth ? '\n(response body hidden)' : body;
+
+  console.warn(
+    `[api] ${response.status} ${request.method} ${request.url}${suffix}`,
+  );
+}
+
+async function readResponseBody(response: Response) {
+  try {
+    const body = await response.clone().text();
+    if (body.length === 0) {
+      return '';
+    }
+    const preview =
+      body.length > NETWORK_LOG_BODY_LIMIT
+        ? `${body.slice(0, NETWORK_LOG_BODY_LIMIT)}…`
+        : body;
+    return `\n${preview}`;
+  } catch {
+    return '';
+  }
+}
+
 async function resolveBaseUrl() {
   const fallback = process.env.BASE_URL?.trim();
   const debugUrl = __DEV__ && fallback ? fallback : undefined;
@@ -76,4 +125,8 @@ async function resolveBaseUrl() {
   }
 
   return selected.replace(/\/+$/, '');
+}
+
+function shouldLogNetwork() {
+  return __DEV__ && process.env.MODE?.trim().toLowerCase() === 'development';
 }

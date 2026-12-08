@@ -10,6 +10,16 @@ Use Node.js 22.11 or later and Yarn Classic (v1). Set up Android Studio, the And
 
 Real OTP delivery requires `RESEND_API_KEY` and `RESEND_FROM_EMAIL` on the **backend**. Use a verified sending domain for real recipients; the default Resend sender restricts delivery. Never put those values in the mobile `.env`. After adding the secure-storage dependency, rebuild both native apps before testing sign-in, relaunch, and sign-out.
 
+## Inspect network requests
+
+Set `MODE=development` in `.env` and reload the app. Every API request is logged
+to the React Native DevTools console with its method, URL, status, and JSON
+response body. Authentication response bodies are omitted to avoid exposing
+passwords and tokens. For safety, the logger only runs in debug builds.
+
+Start React Native DevTools from the Metro terminal with `j` and open the Console
+panel.
+
 ## Change the API URL without a release
 
 In the app's Firebase project, publish a Remote Config String parameter named `base_url`. Set it to an HTTPS URL, with an optional API path but no credentials, query string, or fragment.

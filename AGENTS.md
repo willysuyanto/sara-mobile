@@ -88,6 +88,7 @@ Path alias: **`@/*` → `./src/*`** (configured in `tsconfig.json` and `babel.co
 
 - `.env` is local and git-ignored. Copy `.env.example` → `.env` and set values.
 - Current var: `BASE_URL` (fallback for `src/services/instance.ts`).
+- Optional: `MODE=development` logs API calls to the React Native DevTools console.
 - **Any new env var must also be added to `.env.example`.**
 
 ## Conventions & guardrails
