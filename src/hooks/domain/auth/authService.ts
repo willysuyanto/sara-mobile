@@ -5,6 +5,7 @@ import type {
   RegisterPayload,
   ResendOtpPayload,
   Session,
+  SessionTokens,
   VerifyEmailPayload,
 } from './schema';
 
@@ -13,7 +14,12 @@ import * as z from 'zod';
 
 import { getInstance } from '@/services/instance';
 
-import { authUserSchema, meUserSchema, tokenSchema } from './schema';
+import {
+  meUserSchema,
+  sessionSchema,
+  sessionTokensSchema,
+  tokenSchema,
+} from './schema';
 
 const GENERIC_ERROR_MESSAGE = 'common_error';
 const NETWORK_ERROR_STATUS = 0;
@@ -26,10 +32,12 @@ const messageResponseSchema = z.object({
 });
 
 const loginResponseSchema = z.object({
-  data: z.object({
-    token: tokenSchema,
-    user: authUserSchema,
-  }),
+  data: sessionSchema,
+  success: z.literal(true),
+});
+
+const refreshResponseSchema = z.object({
+  data: sessionTokensSchema,
   success: z.literal(true),
 });
 
@@ -44,15 +52,16 @@ const errorResponseSchema = z.object({
   requestId: z.string().optional(),
 });
 
+export type AuthRequestOptions = {
+  json?: unknown;
+  method: 'get' | 'post';
+  searchParams?: Record<string, number | string>;
+  token?: string;
+};
+
 type AuthApiErrorDetails = {
   code?: string;
   requestId?: string;
-};
-
-type AuthRequestOptions = {
-  json?: unknown;
-  method: 'get' | 'post';
-  token?: string;
 };
 
 export class AuthApiError extends Error {
@@ -73,15 +82,7 @@ export class AuthApiError extends Error {
   }
 }
 
-function parseResponse<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body);
-  if (!result.success) {
-    throw new AuthApiError(NETWORK_ERROR_STATUS, GENERIC_ERROR_MESSAGE);
-  }
-  return result.data;
-}
-
-async function request(path: string, options: AuthRequestOptions) {
+export async function authRequest(path: string, options: AuthRequestOptions) {
   try {
     const instance = await getInstance();
     const response = await instance(path, {
@@ -89,6 +90,9 @@ async function request(path: string, options: AuthRequestOptions) {
       redirect: 'manual',
       retry: NO_RETRY,
       ...(options.json === undefined ? {} : { json: options.json }),
+      ...(options.searchParams === undefined
+        ? {}
+        : { searchParams: options.searchParams }),
       ...(options.token === undefined
         ? {}
         : { headers: { Authorization: `Bearer ${options.token}` } }),
@@ -97,6 +101,14 @@ async function request(path: string, options: AuthRequestOptions) {
   } catch (error) {
     throw await toAuthApiError(error);
   }
+}
+
+function parseResponse<T>(schema: z.ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new AuthApiError(NETWORK_ERROR_STATUS, GENERIC_ERROR_MESSAGE);
+  }
+  return result.data;
 }
 
 async function toAuthApiError(error: unknown) {
@@ -117,7 +129,7 @@ async function toAuthApiError(error: unknown) {
 
 export const AuthServices = {
   forgotPassword: async (payload: ForgotPasswordPayload) => {
-    const body = await request('auth/forgot-password', {
+    const body = await authRequest('auth/forgot-password', {
       json: payload,
       method: 'post',
     });
@@ -125,7 +137,10 @@ export const AuthServices = {
   },
 
   login: async (payload: LoginPayload): Promise<Session> => {
-    const body = await request('auth/login', { json: payload, method: 'post' });
+    const body = await authRequest('auth/login', {
+      json: payload,
+      method: 'post',
+    });
     return parseResponse(loginResponseSchema, body).data;
   },
 
@@ -133,12 +148,20 @@ export const AuthServices = {
     if (!tokenSchema.safeParse(token).success) {
       throw new AuthApiError(UNAUTHORIZED_STATUS, GENERIC_ERROR_MESSAGE);
     }
-    const body = await request('auth/me', { method: 'get', token });
+    const body = await authRequest('auth/me', { method: 'get', token });
     return parseResponse(meResponseSchema, body).data;
   },
 
+  refresh: async (refreshToken: string): Promise<SessionTokens> => {
+    const body = await authRequest('auth/refresh', {
+      json: { refreshToken },
+      method: 'post',
+    });
+    return parseResponse(refreshResponseSchema, body).data;
+  },
+
   register: async (payload: RegisterPayload) => {
-    const body = await request('auth/register', {
+    const body = await authRequest('auth/register', {
       json: payload,
       method: 'post',
     });
@@ -146,7 +169,7 @@ export const AuthServices = {
   },
 
   resendOtp: async (payload: ResendOtpPayload) => {
-    const body = await request('auth/resend-otp', {
+    const body = await authRequest('auth/resend-otp', {
       json: payload,
       method: 'post',
     });
@@ -154,7 +177,7 @@ export const AuthServices = {
   },
 
   verifyEmail: async (payload: VerifyEmailPayload) => {
-    const body = await request('auth/verify-email', {
+    const body = await authRequest('auth/verify-email', {
       json: payload,
       method: 'post',
     });

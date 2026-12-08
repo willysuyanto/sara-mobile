@@ -14,14 +14,27 @@ jest.mock('@/services/instance', () => ({
   getApiBaseUrl: () => Promise.resolve('https://sara.example.test/api'),
 }));
 
+const token = 'test-token';
+const REFRESH_TOKEN_LENGTH = 64;
+const refreshToken = 'a'.repeat(REFRESH_TOKEN_LENGTH);
+const sessionId = '11111111-1111-4111-8111-111111111111';
+const refreshExpiresAt = '2027-01-05T00:00:00.000Z';
+const user = { email: 'jane@example.test', id: 1, name: 'Jane Doe' };
+const sessionTokens = {
+  expiresIn: 900,
+  refreshExpiresAt,
+  refreshToken,
+  sessionId,
+  token,
+};
+const storedPassword = JSON.stringify({ tokens: sessionTokens, version: 1 });
 const credentials: UserCredentials = {
-  password: 'test-token',
+  password: storedPassword,
   service: 'sara.session',
   storage: 'keychain',
   username: 'https://sara.example.test/api',
 };
 const UNAUTHORIZED = 401;
-const user = { email: 'jane@example.test', id: 1, name: 'Jane Doe' };
 
 beforeEach(() => {
   useSession.setState(useSession.getInitialState());
@@ -51,7 +64,7 @@ it('opens the dashboard when the saved token is valid', async () => {
 
 it('opens the dashboard after sign-in and secure token storage', async () => {
   jest.spyOn(AuthServices, 'login').mockResolvedValue({
-    token: credentials.password,
+    ...sessionTokens,
     user,
   });
   jest.mocked(setGenericPassword).mockImplementationOnce(() => {
@@ -76,6 +89,9 @@ it('opens Login instead of the dashboard if the saved token has expired', async 
   jest.mocked(getGenericPassword).mockResolvedValueOnce(credentials);
   jest
     .spyOn(AuthServices, 'me')
+    .mockRejectedValue(new AuthApiError(UNAUTHORIZED, 'Expired'));
+  jest
+    .spyOn(AuthServices, 'refresh')
     .mockRejectedValue(new AuthApiError(UNAUTHORIZED, 'Expired'));
   render(<ApplicationNavigator />, { wrapper: TestAppWrapper });
 

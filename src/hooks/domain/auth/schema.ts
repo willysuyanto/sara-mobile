@@ -6,11 +6,16 @@ const EMAIL_MAX_LENGTH = 254;
 const FULL_NAME_MIN_LENGTH = 2;
 const FULL_NAME_MAX_LENGTH = 100;
 const OTP_LENGTH = 6;
+const REFRESH_TOKEN_HEX_LENGTH = 64;
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*\d)\S+$/i;
 const NAME_LETTER_PATTERN = /\p{L}/u;
 const OTP_PATTERN = new RegExp(String.raw`^\d{${OTP_LENGTH}}$`, 'u');
 const TOKEN_PATTERN = /^[\w+./~-]+=*$/;
+const REFRESH_TOKEN_PATTERN = new RegExp(
+  String.raw`^[\da-f]{${REFRESH_TOKEN_HEX_LENGTH}}$`,
+  'u',
+);
 
 /**
  * Zod messages are translation keys resolved through `t()` in the screens, so
@@ -81,8 +86,19 @@ export const meUserSchema = authUserSchema.extend({
 
 export const tokenSchema = z.string().regex(TOKEN_PATTERN, 'common_error');
 
-export const sessionSchema = z.object({
+export const refreshTokenSchema = z
+  .string()
+  .regex(REFRESH_TOKEN_PATTERN, 'common_error');
+
+export const sessionTokensSchema = z.object({
+  expiresIn: z.number().int().positive(),
+  refreshExpiresAt: z.string(),
+  refreshToken: refreshTokenSchema,
+  sessionId: z.uuid(),
   token: tokenSchema,
+});
+
+export const sessionSchema = sessionTokensSchema.extend({
   user: authUserSchema,
 });
 
@@ -93,4 +109,5 @@ export type MeUser = z.infer<typeof meUserSchema>;
 export type RegisterPayload = z.infer<typeof registerSchema>;
 export type ResendOtpPayload = z.infer<typeof resendOtpSchema>;
 export type Session = z.infer<typeof sessionSchema>;
+export type SessionTokens = z.infer<typeof sessionTokensSchema>;
 export type VerifyEmailPayload = z.infer<typeof verifyEmailSchema>;

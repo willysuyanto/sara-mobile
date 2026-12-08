@@ -6,14 +6,15 @@ expectations**, not confirmed backend behavior.
 
 ## Implemented against existing endpoints
 
-| Screen          | Request                     | Current contract                                                   |
-| --------------- | --------------------------- | ------------------------------------------------------------------ |
-| Login           | `POST auth/login`           | `{ email, password }` → `{ success: true, data: { token, user } }` |
-| Register        | `POST auth/register`        | `{ fullName, email, password }` → `{ success: true, message }`     |
-| OTP verify      | `POST auth/verify-email`    | `{ email, code }` → `{ success: true, message }`                   |
-| OTP resend      | `POST auth/resend-otp`      | `{ email }` → `{ success: true, message }`                         |
-| Session restore | `GET auth/me`               | Bearer token → `{ success: true, data: user }`                     |
-| Forgot password | `POST auth/forgot-password` | **Expected** (see below)                                           |
+| Screen          | Request                     | Current contract                                                                                                         |
+| --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Login           | `POST auth/login`           | `{ email, password }` → `{ success: true, data: { token, refreshToken, expiresIn, refreshExpiresAt, sessionId, user } }` |
+| Token refresh   | `POST auth/refresh`         | `{ refreshToken }` → `{ success: true, data: { token, refreshToken, expiresIn, refreshExpiresAt, sessionId } }`          |
+| Register        | `POST auth/register`        | `{ fullName, email, password }` → `{ success: true, message }`                                                           |
+| OTP verify      | `POST auth/verify-email`    | `{ email, code }` → `{ success: true, message }`                                                                         |
+| OTP resend      | `POST auth/resend-otp`      | `{ email }` → `{ success: true, message }`                                                                               |
+| Session restore | `GET auth/me`               | Bearer token → `{ success: true, data: user }`                                                                           |
+| Forgot password | `POST auth/forgot-password` | **Expected** (see below)                                                                                                 |
 
 ## 1. Missing forgot-password endpoint
 
@@ -58,24 +59,25 @@ Also needed:
 - deep-link scheme (for example `saramobile://reset-password?token=...`),
 - response when the token is expired or already used.
 
-## 3. Remember me has no backend session contract
+## 3. Remember me and token refresh
 
-The design shows an unchecked “Ingat saya” option. The app now implements the
-local part only:
+The backend now returns a rotating refresh-token bundle from login. The app stores
+that bundle in the keychain when “Ingat saya” is checked and keeps it in memory
+when it is unchecked.
 
-- checked: token is stored in the device keychain and restored after restart;
-- unchecked: token stays in memory for the current run and is removed from the
-  keychain on login.
+Implemented client behavior:
 
-Backend still needs to define:
+- access tokens are attached as `Authorization: Bearer ...`;
+- a `401` triggers one single-flight `POST auth/refresh`, then the request is
+  retried once;
+- rotated tokens are persisted atomically for remembered sessions;
+- a rejected refresh clears the session and cached data;
+- network/5xx refresh failures keep the session so the user can retry;
+- legacy sessions that stored only an access token still restore, but require
+  login when that token expires.
 
-- access-token lifetime,
-- refresh-token behavior and rotation,
-- server-side revocation/logout,
-- whether “remember me” should request a longer-lived session.
-
-Without that, remembered sessions will still expire whenever the current token
-expires.
+Still outside the app: server-side logout/revocation (`POST auth/logout`) is not
+called yet; local sign-out only clears the device session.
 
 ## 4. Registration consent is client-only
 

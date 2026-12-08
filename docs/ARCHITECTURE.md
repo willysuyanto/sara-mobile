@@ -11,7 +11,7 @@ SARA Mobile is a React Native client for Android and iOS. This repository does n
 ## Data and forms
 
 - [`src/hooks/domain`](../src/hooks/domain) groups Zod schemas, service functions, and TanStack Query hooks by domain. The [sample user service](../src/hooks/domain/user/userService.ts) validates its HTTP response with Zod.
-- [`src/services/instance.ts`](../src/services/instance.ts) resolves the API base URL from Firebase Remote Config (`base_url`) or `BASE_URL` and shares one `ky` client per app session. The [auth service](../src/hooks/domain/auth/authService.ts) handles registration, email verification, resend, login, and `/auth/me`.
+- [`src/services/instance.ts`](../src/services/instance.ts) resolves the API base URL from Firebase Remote Config (`base_url`) or `BASE_URL` and shares one `ky` client per app session. Requests to protected endpoints go through the session-aware helper that attaches the access token and refreshes it once on `401`. The [auth service](../src/hooks/domain/auth/authService.ts) handles registration, email verification, resend, login, refresh, and `/auth/me`.
 - The [session module](../src/hooks/domain/auth/session.ts) stores the JWT via iOS Keychain or Android Keystore-backed storage, and keeps the session status and profile in Zustand memory. Registration and email verification never open a session.
 - [`useZodForm`](../src/hooks/form/useZodForm.ts) connects React Hook Form with Zod. [`FormInput`](../src/components/molecules/FormInput/FormInput.tsx) connects a field to the shared input component and displays field errors.
 

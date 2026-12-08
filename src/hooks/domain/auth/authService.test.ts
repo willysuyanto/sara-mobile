@@ -26,7 +26,23 @@ const UNAVAILABLE_STATUS = 503;
 
 const user = { email: 'user@example.com', id: 1, name: 'Jane Doe' };
 const token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig';
-const loginBody = { data: { token, user }, success: true };
+const rotatedToken = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIyIn0.sig';
+const REFRESH_TOKEN_LENGTH = 64;
+const refreshToken = 'a'.repeat(REFRESH_TOKEN_LENGTH);
+const rotatedRefreshToken = 'b'.repeat(REFRESH_TOKEN_LENGTH);
+const sessionId = '11111111-1111-4111-8111-111111111111';
+const refreshExpiresAt = '2027-01-05T00:00:00.000Z';
+const loginBody = {
+  data: {
+    expiresIn: 900,
+    refreshExpiresAt,
+    refreshToken,
+    sessionId,
+    token,
+    user,
+  },
+  success: true,
+};
 
 function getRequest() {
   const input = mockFetch.mock.calls.at(-1)?.[0];
@@ -85,6 +101,25 @@ it('unwraps a valid login envelope without sending a bearer', async () => {
     email: 'user@example.com',
     password: 'Passw0rd!',
   });
+});
+
+it('rotates the refresh token through the documented endpoint', async () => {
+  const refreshed = {
+    expiresIn: 900,
+    refreshExpiresAt,
+    refreshToken: rotatedRefreshToken,
+    sessionId,
+    token: rotatedToken,
+  };
+  mockResponse({ data: refreshed, success: true });
+
+  await expect(AuthServices.refresh(refreshToken)).resolves.toEqual(refreshed);
+
+  const request = getRequest();
+  expect(request.url).toBe('https://api.test/auth/refresh');
+  expect(request.method).toBe('POST');
+  expect(request.headers.get('Authorization')).toBeNull();
+  expect(getRequestBody()).toEqual({ refreshToken });
 });
 
 const invalidLoginBodies: [string, unknown][] = [
