@@ -1,4 +1,5 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { TFunction } from 'i18next';
 
 import { Lucide } from '@react-native-vector-icons/lucide/static';
@@ -12,7 +13,7 @@ import type {
   DashboardOverview,
 } from '@/hooks/domain/dashboard/schema';
 import { Paths } from '@/navigation/paths';
-import type { RootTabParamList } from '@/navigation/types';
+import type { RootScreenProps, RootTabParamList } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { Avatar, Button, Skeleton, Text } from '@/components/atoms';
@@ -38,7 +39,10 @@ import {
 
 type Properties = {
   readonly data?: DashboardOverview;
-} & BottomTabScreenProps<RootTabParamList, Paths.Beranda>;
+} & CompositeScreenProps<
+  BottomTabScreenProps<RootTabParamList, Paths.Beranda>,
+  RootScreenProps<Paths.Dashboard>
+>;
 
 const SUN_ICON_SIZE = 20;
 const SHIELD_ICON_SIZE = 14;
@@ -174,8 +178,10 @@ function Dashboard({ data: injectedData = undefined, navigation }: Properties) {
           <>
             <UpcomingCarousel
               items={view.upcoming}
-              onPressItem={() => {
-                navigation.navigate(Paths.Aktivitas);
+              onPressItem={(item) => {
+                navigation.navigate(Paths.ActivityDetail, {
+                  id: Number(item.id),
+                });
               }}
               onSeeAll={() => {
                 navigation.navigate(Paths.Aktivitas);

@@ -45,6 +45,25 @@ function UpcomingCarousel({
     const next = Math.round(event.nativeEvent.contentOffset.x / CARD_STEP);
     setActive(Math.max(0, Math.min(items.length - 1, next)));
   };
+  const renderCard = (item: UpcomingItem, fullWidth = false) => (
+    <UpcomingCard
+      emphasized={item.emphasized}
+      fullWidth={fullWidth}
+      key={item.id}
+      meta={item.meta}
+      onPress={
+        onPressItem === undefined
+          ? undefined
+          : () => {
+              onPressItem(item);
+            }
+      }
+      reminded={item.reminded}
+      status={item.status}
+      subtitle={item.subtitle}
+      title={item.title}
+    />
+  );
 
   if (items.length === 0) {
     return (
@@ -73,43 +92,41 @@ function UpcomingCarousel({
         />
       </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          gutters.gap_12,
-          {
-            paddingBottom: 12,
-            paddingHorizontal: EDGE_PADDING,
-            paddingTop: 4,
-          },
-        ]}
-        decelerationRate="fast"
-        horizontal
-        onMomentumScrollEnd={handleScroll}
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={CARD_STEP}
-        testID="upcoming-carousel"
-      >
-        {items.map((item) => (
-          <UpcomingCard
-            emphasized={item.emphasized}
-            key={item.id}
-            meta={item.meta}
-            onPress={
-              onPressItem === undefined
-                ? undefined
-                : () => {
-                    onPressItem(item);
-                  }
-            }
-            reminded={item.reminded}
-            status={item.status}
-            subtitle={item.subtitle}
-            title={item.title}
-          />
-        ))}
-      </ScrollView>
+      {items.length === 1 ? (
+        <View
+          style={[
+            gutters.paddingHorizontal_24,
+            gutters.paddingTop_4,
+            gutters.paddingBottom_12,
+          ]}
+          testID="upcoming-single-card"
+        >
+          {items.map((item) => renderCard(item, true))}
+        </View>
+      ) : (
+        <>
+          <ScrollView
+            contentContainerStyle={[
+              gutters.gap_12,
+              {
+                paddingBottom: 12,
+                paddingHorizontal: EDGE_PADDING,
+                paddingTop: 4,
+              },
+            ]}
+            decelerationRate="fast"
+            horizontal
+            onMomentumScrollEnd={handleScroll}
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={CARD_STEP}
+            testID="upcoming-carousel"
+          >
+            {items.map((item) => renderCard(item))}
+          </ScrollView>
 
-      <CarouselIndicator active={active} count={items.length} />
+          <CarouselIndicator active={active} count={items.length} />
+        </>
+      )}
     </View>
   );
 }

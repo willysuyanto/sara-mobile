@@ -104,6 +104,15 @@ describe('Dashboard screen', () => {
     expect(navigation.navigate).toHaveBeenCalledWith(Paths.Sara);
   });
 
+  it('opens the matching activity detail when an upcoming card is pressed', () => {
+    const navigation = createNavigation();
+    renderDashboard(navigation, dashboardOverviewFixture);
+    fireEvent.press(screen.getByRole('button', { name: 'Meeting kelompok' }));
+    expect(navigation.navigate).toHaveBeenCalledWith(Paths.ActivityDetail, {
+      id: 12,
+    });
+  });
+
   it('renders prepared empty states when data is empty', () => {
     renderDashboard(createNavigation(), EMPTY_OVERVIEW);
 

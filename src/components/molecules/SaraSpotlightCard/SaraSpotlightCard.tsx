@@ -22,13 +22,12 @@ function SaraSpotlightCard({ onPress }: Properties) {
     <View
       style={[
         borders.rounded_24,
-        gutters.padding_20,
-        gutters.gap_16,
         {
           backgroundColor: colors.actionPrimary,
           overflow: 'hidden',
         },
       ]}
+      testID="sara-spotlight-card"
     >
       <AssetByVariant
         accessible={false}
@@ -42,68 +41,74 @@ function SaraSpotlightCard({ onPress }: Properties) {
           position: 'absolute',
           width: '100%',
         }}
+        testID="sara-spotlight-background"
         variantOverride="dark"
       />
 
       <View
-        style={[
-          layout.row,
-          layout.itemsCenter,
-          layout.justifyBetween,
-          gutters.gap_12,
-        ]}
+        style={[gutters.padding_20, gutters.gap_16]}
+        testID="sara-spotlight-content"
       >
-        <View style={[layout.flex_1, gutters.gap_8]}>
-          <View
-            style={[
-              layout.row,
-              layout.itemsCenter,
-              borders.rounded_1000,
-              {
-                alignSelf: 'flex-start',
-                backgroundColor: 'rgba(255,255,255,0.16)',
-                paddingHorizontal: EYEBROW_PADDING_HORIZONTAL,
-                paddingVertical: EYEBROW_PADDING_VERTICAL,
-              },
-            ]}
-          >
-            <Text color="brandFold" variant="caption">
-              {t('main_flow.dashboard.spotlightEyebrow')}
+        <View
+          style={[
+            layout.row,
+            layout.itemsCenter,
+            layout.justifyBetween,
+            gutters.gap_12,
+          ]}
+        >
+          <View style={[layout.flex_1, gutters.gap_8]}>
+            <View
+              style={[
+                layout.row,
+                layout.itemsCenter,
+                borders.rounded_1000,
+                {
+                  alignSelf: 'flex-start',
+                  backgroundColor: 'rgba(255,255,255,0.16)',
+                  paddingHorizontal: EYEBROW_PADDING_HORIZONTAL,
+                  paddingVertical: EYEBROW_PADDING_VERTICAL,
+                },
+              ]}
+            >
+              <Text color="brandFold" variant="caption">
+                {t('main_flow.dashboard.spotlightEyebrow')}
+              </Text>
+            </View>
+
+            <Text color="actionOnPrimary" variant="heading2">
+              {t('main_flow.dashboard.spotlightTitle')}
+            </Text>
+
+            <Text color="brandFold" variant="bodySmall">
+              {t('main_flow.dashboard.spotlightBody')}
             </Text>
           </View>
 
-          <Text color="actionOnPrimary" variant="heading2">
-            {t('main_flow.dashboard.spotlightTitle')}
-          </Text>
-
-          <Text color="brandFold" variant="bodySmall">
-            {t('main_flow.dashboard.spotlightBody')}
-          </Text>
+          <AssetByVariant
+            accessible={false}
+            path="planner-spot"
+            resizeMode="contain"
+            style={{ height: SPOT_SIZE, width: SPOT_SIZE }}
+          />
         </View>
 
-        <AssetByVariant
-          accessible={false}
-          path="planner-spot"
-          resizeMode="contain"
-          style={{ height: SPOT_SIZE, width: SPOT_SIZE }}
+        <Button
+          fullWidth
+          label={t('main_flow.dashboard.spotlightCta')}
+          leadingIcon={
+            <Lucide
+              accessible={false}
+              color={colors.actionPrimary}
+              name="sparkles"
+              size={20}
+            />
+          }
+          onPress={onPress}
+          shape="pill"
+          variant="secondary"
         />
       </View>
-
-      <Button
-        fullWidth
-        label={t('main_flow.dashboard.spotlightCta')}
-        leadingIcon={
-          <Lucide
-            accessible={false}
-            color={colors.actionPrimary}
-            name="sparkles"
-            size={20}
-          />
-        }
-        onPress={onPress}
-        shape="pill"
-        variant="secondary"
-      />
     </View>
   );
 }
