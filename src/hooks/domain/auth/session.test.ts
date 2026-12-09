@@ -283,6 +283,22 @@ it('keeps the session when refresh fails transiently', async () => {
   expect(useSession.getState().session).toEqual({ status: 'signedIn', user });
 });
 
+it('does not expire the session when an activity is missing after refreshing', async () => {
+  await saveSession(session);
+  jest
+    .spyOn(AuthApi, 'authRequest')
+    .mockRejectedValueOnce(new AuthApiError(UNAUTHORIZED, 'Expired'))
+    .mockRejectedValueOnce(
+      new AuthApiError(USER_NOT_FOUND, 'Activity missing'),
+    );
+  jest.spyOn(AuthServices, 'refresh').mockResolvedValueOnce(rotatedTokens);
+
+  await expect(
+    requestWithAuth('aktivitas/1', { method: 'get' }),
+  ).rejects.toMatchObject({ status: USER_NOT_FOUND });
+  expect(useSession.getState().session.status).toBe('signedIn');
+});
+
 it('ends the session if rotated tokens cannot be persisted', async () => {
   await saveSession(session);
   jest.mocked(setGenericPassword).mockResolvedValueOnce(false);

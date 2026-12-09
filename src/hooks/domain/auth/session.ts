@@ -96,7 +96,7 @@ export async function requestWithAuth(
         token: refreshed.token,
       });
     } catch (retryError) {
-      if (isSessionInvalid(retryError)) {
+      if (isUnauthorized(retryError)) {
         await expireSession();
       }
       throw retryError;
