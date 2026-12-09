@@ -7,6 +7,9 @@ export type RootScreenProps<
 > = StackScreenProps<RootStackParamList, S>;
 
 export type RootStackParamList = {
+  [Paths.ActivityCreate]: undefined;
+  [Paths.ActivityDetail]: { id: number };
+  [Paths.ActivityEdit]: { id: number };
   [Paths.Dashboard]: undefined;
   [Paths.ForgotPassword]: undefined;
   [Paths.Landing]: undefined;

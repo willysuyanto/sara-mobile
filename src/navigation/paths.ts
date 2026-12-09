@@ -1,4 +1,7 @@
 export const enum Paths {
+  ActivityCreate = 'activityCreate',
+  ActivityDetail = 'activityDetail',
+  ActivityEdit = 'activityEdit',
   Aktivitas = 'aktivitas',
   Beranda = 'beranda',
   Dashboard = 'dashboard',

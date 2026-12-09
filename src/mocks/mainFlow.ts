@@ -1,37 +1,5 @@
 import type { LucideIconName } from '@react-native-vector-icons/lucide/static';
 
-export type ActivityGroup = {
-  readonly id: ActivityGroupId;
-  readonly items: readonly ActivityItem[];
-};
-
-export type ActivityGroupId = 'today' | 'upcoming';
-
-export type ActivityItem = {
-  readonly done: boolean;
-  readonly id: ActivityItemId;
-  readonly reminded: boolean;
-};
-
-export type ActivityItemId = 'algorithms' | 'meeting' | 'network' | 'report';
-
-export const activityGroups: readonly ActivityGroup[] = [
-  {
-    id: 'today',
-    items: [
-      { done: false, id: 'meeting', reminded: true },
-      { done: false, id: 'network', reminded: false },
-    ],
-  },
-  {
-    id: 'upcoming',
-    items: [
-      { done: false, id: 'algorithms', reminded: false },
-      { done: false, id: 'report', reminded: true },
-    ],
-  },
-];
-
 export type AuditAction =
   | 'completed'
   | 'reminder'

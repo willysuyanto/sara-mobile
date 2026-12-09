@@ -10,6 +10,7 @@ import {
 } from 'react-native-keychain';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ActivityServices } from '@/hooks/domain/activity/activityService';
 import { useSession } from '@/hooks/domain/auth/session';
 import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
 import { Paths } from '@/navigation/paths';
@@ -22,6 +23,10 @@ import DashboardTabs from './DashboardTabs';
 
 jest.mock('@/hooks/domain/dashboard/dashboardService', () => ({
   DashboardServices: { overview: jest.fn() },
+}));
+
+jest.mock('@/hooks/domain/activity/activityService', () => ({
+  ActivityServices: { list: jest.fn() },
 }));
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -41,6 +46,7 @@ const renderTabs = () =>
 
 describe('DashboardTabs', () => {
   beforeEach(() => {
+    jest.mocked(ActivityServices.list).mockResolvedValue([]);
     overview.mockResolvedValue(dashboardOverviewFixture);
     useSession.setState({
       session: {
@@ -101,7 +107,7 @@ describe('DashboardTabs', () => {
     expect(useSession.getState().session.status).toBe('signedOut');
   });
 
-  it('opens the Activity screen from its bottom tab', () => {
+  it('opens the Activity screen from its bottom tab', async () => {
     renderTabs();
 
     fireEvent.press(screen.getByRole('tab', { name: 'Aktivitas' }));
@@ -109,7 +115,7 @@ describe('DashboardTabs', () => {
     expect(
       screen.getByRole('tab', { name: 'Aktivitas', selected: true }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Akan datang')).toBeOnTheScreen();
+    expect(await screen.findByText('Belum ada aktivitas')).toBeOnTheScreen();
   });
 
   it('opens the planner from the SARA tab', () => {

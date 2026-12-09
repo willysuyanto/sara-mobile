@@ -1,4 +1,6 @@
 export { default as Activity } from './Activity/Activity';
+export { default as ActivityDetail } from './Activity/ActivityDetail';
+export { default as ActivityEditor } from './Activity/ActivityEditor';
 export { default as Dashboard } from './Dashboard/Dashboard';
 export { default as ForgotPassword } from './ForgotPassword/ForgotPassword';
 export { default as HistoryScreen } from './History/HistoryScreen';

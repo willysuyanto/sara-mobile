@@ -8,11 +8,16 @@ import { useTheme } from '@/theme';
 import { Text } from '@/components/atoms';
 
 type Properties = {
+  readonly emphasis?: boolean;
   readonly icon?: LucideIconName;
   readonly message: string;
 };
 
-function InfoNote({ icon = 'shield-check', message }: Properties) {
+function InfoNote({
+  emphasis = false,
+  icon = 'shield-check',
+  message,
+}: Properties) {
   const { borders, colors, gutters, layout } = useTheme();
 
   return (
@@ -32,7 +37,11 @@ function InfoNote({ icon = 'shield-check', message }: Properties) {
         name={icon}
         size={20}
       />
-      <Text color="textSupporting" style={layout.flex_1} variant="bodySmall">
+      <Text
+        color={emphasis ? 'actionPrimary' : 'textSupporting'}
+        style={layout.flex_1}
+        variant={emphasis ? 'label' : 'bodySmall'}
+      >
         {message}
       </Text>
     </View>

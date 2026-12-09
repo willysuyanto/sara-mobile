@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { Button, Text } from '@/components/atoms';
+import { AssetByVariant, Button, Text } from '@/components/atoms';
 import Overlay from '@/components/templates/Overlay/Overlay';
 
 type Properties = {
@@ -19,6 +19,9 @@ type Properties = {
   readonly tone?: 'destructive' | 'primary';
   readonly visible: boolean;
 };
+
+const ILLUSTRATION_WIDTH = 96;
+const ILLUSTRATION_HEIGHT = 72;
 
 function Dialog({
   cancelLabel,
@@ -36,11 +39,36 @@ function Dialog({
 
   return (
     <Overlay onClose={onClose} visible={visible}>
-      {illustration}
-      <Text accessibilityRole="header" variant="heading3">
+      <View
+        style={[layout.itemsCenter, layout.justifyCenter]}
+        testID="dialog-illustration"
+      >
+        {illustration ?? (
+          <AssetByVariant
+            accessible={false}
+            path={tone === 'destructive' ? 'dialog-delete' : 'dialog-confirm'}
+            resizeMode="contain"
+            style={{
+              height: ILLUSTRATION_HEIGHT,
+              width: ILLUSTRATION_WIDTH,
+            }}
+            testID={`dialog-${tone}-illustration`}
+            variantOverride="default"
+          />
+        )}
+      </View>
+      <Text
+        accessibilityRole="header"
+        style={{ textAlign: 'center' }}
+        variant="heading3"
+      >
         {title}
       </Text>
-      <Text color="textSupporting" variant="bodySmall">
+      <Text
+        color="textSupporting"
+        style={{ textAlign: 'center' }}
+        variant="bodySmall"
+      >
         {description}
       </Text>
       <View style={[layout.row, gutters.gap_12]}>

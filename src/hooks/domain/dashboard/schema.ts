@@ -1,20 +1,10 @@
 import * as z from 'zod';
 
+import { activitySchema } from '@/hooks/domain/activity/schema';
+
 const countSchema = z.number().int().nonnegative();
 
-export const dashboardActivitySchema = z.object({
-  catatan: z.string().nullable(),
-  hasReminder: z.boolean(),
-  idAktivitas: z.number().int().nonnegative(),
-  idKegiatan: z.number().int().nullable(),
-  kategori: z.string().nullable(),
-  lokasi: z.string().nullable(),
-  namaAktivitas: z.string(),
-  prioritas: z.string().nullable(),
-  status: z.string(),
-  waktuMulai: z.string().nullable(),
-  waktuSelesai: z.string().nullable(),
-});
+export const dashboardActivitySchema = activitySchema;
 
 export const dashboardSummarySchema = z.object({
   cancelledToday: countSchema,

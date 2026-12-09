@@ -13,13 +13,20 @@ type Properties = {
     readonly time: string;
     readonly title: string;
   }[];
+  readonly onPress?: (id: string) => void;
   readonly onToggle?: (id: string) => void;
+  readonly pendingIds?: readonly string[];
 };
 
 const DIVIDER_HEIGHT = 1;
-const DIVIDER_INSET = 16;
+const NO_PENDING_IDS: readonly string[] = [];
 
-function ActivityGroup({ items, onToggle = undefined }: Properties) {
+function ActivityGroup({
+  items,
+  onPress = undefined,
+  onToggle = undefined,
+  pendingIds = NO_PENDING_IDS,
+}: Properties) {
   const { colors } = useTheme();
 
   return (
@@ -27,7 +34,15 @@ function ActivityGroup({ items, onToggle = undefined }: Properties) {
       {items.map((item, index) => (
         <View key={item.id}>
           <ActivityCard
+            busy={pendingIds.includes(item.id)}
             done={item.done}
+            onPress={
+              onPress === undefined
+                ? undefined
+                : () => {
+                    onPress(item.id);
+                  }
+            }
             onToggle={
               onToggle === undefined
                 ? undefined
@@ -44,8 +59,8 @@ function ActivityGroup({ items, onToggle = undefined }: Properties) {
               style={{
                 backgroundColor: colors.borderSubtle,
                 height: DIVIDER_HEIGHT,
-                marginLeft: DIVIDER_INSET,
               }}
+              testID="activity-divider"
             />
           ) : undefined}
         </View>

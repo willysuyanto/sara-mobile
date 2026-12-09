@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { DashboardServices } from './dashboardService';
 
-const enum DashboardQueryKey {
+export const enum DashboardQueryKey {
   overview = 'dashboardOverview',
 }
 

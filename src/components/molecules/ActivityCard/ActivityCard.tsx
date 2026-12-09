@@ -6,6 +6,7 @@ import { useTheme } from '@/theme';
 import { Text } from '@/components/atoms';
 
 type Properties = {
+  readonly busy?: boolean;
   readonly done?: boolean;
   readonly onPress?: () => void;
   readonly onToggle?: () => void;
@@ -22,6 +23,7 @@ const TOGGLE_HIT_SLOP = 8;
 const CHEVRON_SIZE = 20;
 
 function ActivityCard({
+  busy = false,
   done = false,
   onPress = undefined,
   onToggle = undefined,
@@ -50,10 +52,17 @@ function ActivityCard({
       <Pressable
         accessibilityLabel={title}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: done }}
-        disabled={onToggle === undefined}
+        accessibilityState={{
+          busy,
+          checked: done,
+          disabled: busy || onToggle === undefined,
+        }}
+        disabled={busy || onToggle === undefined}
         hitSlop={TOGGLE_HIT_SLOP}
-        onPress={onToggle}
+        onPress={(event?: GestureResponderEvent) => {
+          event?.stopPropagation();
+          onToggle?.();
+        }}
         style={[
           layout.itemsCenter,
           layout.justifyCenter,
@@ -111,3 +120,4 @@ function ActivityCard({
 }
 
 export default ActivityCard;
+import type { GestureResponderEvent } from 'react-native';

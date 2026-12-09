@@ -62,7 +62,7 @@ const errorResponseSchema = z.object({
 
 export type AuthRequestOptions = {
   json?: unknown;
-  method: 'get' | 'post';
+  method: 'delete' | 'get' | 'patch' | 'post';
   searchParams?: Record<string, number | string>;
   token?: string;
 };

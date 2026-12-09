@@ -9,7 +9,10 @@ import { Paths } from '@/navigation/paths';
 import type { RootStackParamList } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
+import { ToastHost } from '@/components/organisms';
 import {
+  ActivityDetail,
+  ActivityEditor,
   ForgotPassword,
   Landing,
   Login,
@@ -72,7 +75,21 @@ function ApplicationNavigator() {
           screenOptions={{ headerShown: false }}
         >
           {session.status === 'signedIn' ? (
-            <Stack.Screen component={DashboardTabs} name={Paths.Dashboard} />
+            <>
+              <Stack.Screen component={DashboardTabs} name={Paths.Dashboard} />
+              <Stack.Screen
+                component={ActivityEditor}
+                name={Paths.ActivityCreate}
+              />
+              <Stack.Screen
+                component={ActivityDetail}
+                name={Paths.ActivityDetail}
+              />
+              <Stack.Screen
+                component={ActivityEditor}
+                name={Paths.ActivityEdit}
+              />
+            </>
           ) : (
             <>
               <Stack.Screen component={Landing} name={Paths.Landing} />
@@ -87,6 +104,7 @@ function ApplicationNavigator() {
           )}
         </Stack.Navigator>
       </NavigationContainer>
+      <ToastHost />
     </SafeAreaProvider>
   );
 }

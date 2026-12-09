@@ -32,6 +32,7 @@ type Properties = {
   readonly errorMessage?: string;
   readonly helperMessage?: string;
   readonly label: string;
+  readonly multiline?: boolean;
   readonly password?: boolean;
   readonly placeholder?: string;
   readonly size?: InputSize;
@@ -56,6 +57,8 @@ const VISIBILITY_ICONS: Record<'hidden' | 'visible', LucideIconName> = {
 
 const ICON_SIZE = 20;
 const TOUCH_TARGET = 44;
+const MULTILINE_HEIGHT = 96;
+const MULTILINE_PADDING = 12;
 
 const resolvePalette = (colors: Colors, state: InputState): Palette => {
   switch (state) {
@@ -116,6 +119,7 @@ function Input({
   errorMessage = undefined,
   helperMessage = undefined,
   label,
+  multiline = false,
   onBlur = undefined,
   onFocus = undefined,
   password = false,
@@ -159,7 +163,8 @@ function Input({
             borderColor: palette.borderColor,
             borderWidth: palette.borderWidth,
             flexDirection: 'row',
-            height: FIELD_HEIGHTS[size],
+            height: multiline ? undefined : FIELD_HEIGHTS[size],
+            minHeight: multiline ? MULTILINE_HEIGHT : undefined,
           },
         ]}
         testID={testID ? `${testID}-field` : undefined}
@@ -173,6 +178,7 @@ function Input({
           cursorColor={palette.borderColor}
           editable={!disabled}
           focusable={!disabled}
+          multiline={multiline}
           onBlur={(event) => {
             setFocused(false);
             onBlur?.(event);
@@ -190,8 +196,8 @@ function Input({
               color: palette.valueColor,
               flex: 1,
               paddingHorizontal: 0,
-              paddingVertical: 0,
-              textAlignVertical: 'center',
+              paddingVertical: multiline ? MULTILINE_PADDING : 0,
+              textAlignVertical: multiline ? 'top' : 'center',
             },
           ]}
           testID={testID}
