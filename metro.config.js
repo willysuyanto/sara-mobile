@@ -1,7 +1,7 @@
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 
 const defaultConfig = getDefaultConfig(__dirname);
-const { assetExts, sourceExts } = defaultConfig.resolver;
+const { assetExts, blockList, sourceExts } = defaultConfig.resolver;
 
 /**
  * Metro configuration
@@ -12,6 +12,11 @@ const { assetExts, sourceExts } = defaultConfig.resolver;
 const config = {
   resolver: {
     assetExts: assetExts.filter((extension) => extension !== 'svg'),
+    blockList: [
+      ...[blockList].flat(),
+      /(?:^|[/\\])\.(?:cxx|gradle)(?:[/\\]|$)/,
+      /[/\\]android[/\\](?:app[/\\])?build(?:[/\\]|$)/,
+    ],
     sourceExts: [...sourceExts, 'svg'],
   },
   transformer: {

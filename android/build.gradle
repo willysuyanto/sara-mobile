@@ -20,3 +20,18 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Ninja starts its own compiler jobs independently of Gradle's worker limit.
+if (System.getProperty("os.name").startsWith("Windows")) {
+    subprojects { subproject ->
+        ["com.android.application", "com.android.library"].each { pluginId ->
+            subproject.plugins.withId(pluginId) {
+                subproject.android.defaultConfig.externalNativeBuild.cmake.arguments(
+                    "-DCMAKE_JOB_POOLS=sara_native=1",
+                    "-DCMAKE_JOB_POOL_COMPILE=sara_native",
+                    "-DCMAKE_JOB_POOL_LINK=sara_native"
+                )
+            }
+        }
+    }
+}

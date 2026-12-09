@@ -36,3 +36,33 @@ sh scripts/verify.sh                       # Run the same gate as PR Checks
 Use [TestAppWrapper](../src/tests/TestAppWrapper.tsx) when a component needs app providers. Jest uses native-module mocks; use a simulator or device to verify behavior that depends on native modules. The [PR checks workflow](../.github/workflows/pr-checks.yml) runs lint and tests.
 
 After adding or renaming a bundled font, run `npx react-native-asset` and rebuild the native app. Reloading Metro alone won't update the bundled files.
+
+## Windows native compiler crashes
+
+Worklets, Reanimated, and NitroModules compile C++. Gradle uses one worker by
+default; on Windows, a CMake/Ninja job pool also limits native compilation and
+linking to one job per native build. Gradle's worker limit alone does not limit
+Ninja's compiler processes. This reduces peak memory at the cost of build speed.
+
+For a connected Android device, build only its architecture while developing:
+
+```sh
+yarn android --active-arch-only
+```
+
+If Clang reports `LLVM ERROR: out of memory`, or Ninja reports that the paging
+file is too small, close memory-heavy applications and check Windows virtual
+memory settings (a system-managed paging file needs free disk space). Do not
+increase Gradle's heap to fix a native compiler allocation failure; that leaves
+less memory for Clang. A generic `clang frontend command failed due to signal`
+without an allocation error needs its earlier diagnostic lines investigated too.
+
+No native cache deletion, dependency downgrade, or architecture removal is
+required for this memory limit. After adding a native dependency, a successful
+native rebuild is still required; restarting Metro is not enough.
+
+Metro excludes native `.cxx`/`.gradle` caches and Android build output, including
+those under `node_modules`. CMake creates and deletes temporary directories while
+building; watching these can crash Metro's Windows fallback watcher with `ENOENT`.
+Dependency JavaScript in ordinary `build/` folders remains available. Restart
+Metro after changing its configuration.
