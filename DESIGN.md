@@ -7,6 +7,9 @@ Foundations are on `figcraft://node/27`; reusable masters are on page **02 · Co
 artwork is on **04 · Icons & Illustrations**. Screen compositions remain in that file
 for the subsequent screen migration. Do not use the former Figma palette or type ramp.
 
+Planning Agent status-surface tokens also capture the existing conflict banner
+(`figcraft://node/15253`) and error bubble (`figcraft://node/15364`) colors.
+
 The FigCraft MCP is project-local, headless, and confined to `design/`. Open the
 file before using its node links: a node link does not identify a document.
 Never save over the design source just to export assets.

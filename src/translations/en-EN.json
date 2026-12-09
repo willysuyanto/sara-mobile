@@ -206,6 +206,141 @@
       "signOutMessage": "You’ll need to sign in again to access your account.",
       "signOutTitle": "Sign out?"
     },
+    "planning": {
+      "attachTitle": "Preview attachment",
+      "badges": {
+        "draft": "ACTIVITY DRAFT",
+        "revised": "DRAFT UPDATED",
+        "saved": "SAVED TO SCHEDULE ✓",
+        "conflict": "SCHEDULE CONFLICT"
+      },
+      "batchHint": "Reply in chat to change or confirm",
+      "changeNotes": "Change notes",
+      "changeReminder": "Change reminder",
+      "changeTime": "Change time",
+      "composer": {
+        "attach": "Attach file",
+        "image": "Add image",
+        "voice": "Voice input",
+        "stop": "Stop listening",
+        "send": "Send plan",
+        "listening": "Listening... \"{{text}}\""
+      },
+      "confirmReply": "Yes, save",
+      "conflictHint": "Choose another time below or reply in chat",
+      "conflictWith": "Conflicts with Group meeting · 13.00 WIB",
+      "datePill": "Today · 7 Oct 2026",
+      "days": {
+        "today": "Wednesday, 7 Oct 2026",
+        "tomorrow": "Thursday, 8 Oct 2026",
+        "friday": "Friday, 9 Oct 2026",
+        "monday": "Monday, 12 Oct 2026"
+      },
+      "draftHint": "Or reply in chat to change / confirm",
+      "draftsFound_one": "{{count}} DRAFT FOUND",
+      "draftsFound_other": "{{count}} DRAFTS FOUND",
+      "errorBody": "Your message was not sent because the connection was interrupted. Try again or create an activity manually.",
+      "errorTitle": "Connection to SARA interrupted",
+      "graphNotes": "Focus on graph & greedy algorithms",
+      "keep": "Save anyway",
+      "leaveBody": "Your preview conversation and unsaved drafts will be discarded. Nothing has been saved to your real schedule.",
+      "manual": "Create manually",
+      "messages": {
+        "clarifying": {
+          "user": "Please schedule studying algorithms for tomorrow",
+          "assistant": "Sure! What time tomorrow, and how many minutes before should I remind you?",
+          "placeholder": "Write a reply to SARA..."
+        },
+        "draft": {
+          "user": "At 10.00 WIB, remind me 15 minutes before. Focus on graph & greedy algorithms.",
+          "assistant": "Ready! Here is the draft. Press Save on the card or reply in chat to change / confirm.",
+          "placeholder": "Reply 'Okay' to save or ask for a change..."
+        },
+        "revised": {
+          "user": "Move it to 19.00 and remind me 30 minutes before",
+          "assistant": "Updated! If it looks right, press Save or reply 'Okay' in chat.",
+          "placeholder": "Reply 'Okay' to save or change it again..."
+        },
+        "saved": {
+          "user": "Okay, save the schedule!",
+          "assistant": "Done! Your activity is in the preview schedule for tomorrow.",
+          "placeholder": "Anything else you would like to schedule?"
+        },
+        "photo": {
+          "user": "Extract the deadlines from this photo of my notes",
+          "assistant": "Found 2 schedules! Save all or reply in chat if you want to change them:",
+          "placeholder": "Reply 'Save all' or change one of the drafts..."
+        },
+        "voice": {
+          "user": "Schedule a presentation review for tomorrow morning at 9, remind me 30 minutes before",
+          "assistant": "SARA is putting your schedule together...",
+          "placeholder": "Review the transcript before sending..."
+        },
+        "conflict": {
+          "user": "Schedule a team design review for today at 13.00",
+          "assistant": "There is a conflict at 13.00 WIB. Move it to one of these free slots?",
+          "placeholder": "Choose another time or reply in chat..."
+        },
+        "error": {
+          "user": "Schedule studying algorithms tomorrow at 10 in the morning with a 15-minute reminder",
+          "assistant": "Connection to SARA interrupted",
+          "placeholder": "Your message is kept—try sending again..."
+        }
+      },
+      "moveTo": "Move to {{time}}",
+      "notes": "Notes: {{notes}}",
+      "notesRevision": "Bring the slides and demo notes",
+      "plans": {
+        "algorithms": "Study algorithms",
+        "design": "Team design review",
+        "presentation": "Presentation review",
+        "report": "Submit lab report",
+        "quiz": "Computer Networks quiz"
+      },
+      "quickReminder": "15 min before",
+      "quickTime": "At {{time}} WIB",
+      "reminder": "Reminder {{minutes}} min before ({{time}})",
+      "reminderRevision": "Remind me {{minutes}} minutes before",
+      "retry": "Try sending again",
+      "review": {
+        "title": "Planning Agent · UI preview",
+        "notice": "Local UI samples only. No AI calls, uploads, recordings or real schedule changes. Choosing a scenario resets this preview.",
+        "hint": "Long press to preview all Planning Agent scenarios",
+        "releaseNotice": "Planning Agent is being prepared. Preview is available in development builds only.",
+        "scenarios": {
+          "landing": "Landing",
+          "clarifying": "Clarification",
+          "draft": "Draft preview",
+          "revised": "Revised draft",
+          "saved": "Saved confirmation",
+          "photo": "Photo · multiple drafts",
+          "voice": "Voice · listening & thinking",
+          "conflict": "Schedule conflict",
+          "error": "Error & recovery"
+        }
+      },
+      "reviseFirst": "Change schedule #1",
+      "samplePhoto": "Use sample photo",
+      "sampleDocument": "Use sample document",
+      "save": "Save to schedule",
+      "saveAllReply": "Save all",
+      "saveBatch_one": "Save selected ({{count}})",
+      "saveBatch_other": "Save all ({{count}})",
+      "saveSelected": "Save selected ({{count}})",
+      "savedBatchReply": "Done! {{count}} activities are saved in this preview.",
+      "savedToast": "Activity saved successfully",
+      "selectDraft": "Select at least one draft to continue",
+      "shortDays": {
+        "today": "Wed, 7 Oct",
+        "tomorrow": "Thu, 8 Oct",
+        "friday": "Fri, 9 Oct",
+        "monday": "Mon, 12 Oct"
+      },
+      "shortReminder": "Reminder {{minutes}} min",
+      "timeRevision": "Move it to {{time}}",
+      "viewActivities": "View in Activities",
+      "voiceTranscript": "add a note to bring the slides"
+    },
     "activityFlow": {
       "activeReminder": "Active reminders",
       "cancel": "Cancel",
@@ -419,8 +554,7 @@
           "review": "Study algorithms tomorrow at 10.00"
         },
         "suggestionsHeading": "START WITH",
-        "title": "Tell me your plan",
-        "trust": "You always review a schedule before it is saved."
+        "title": "Tell me your plan"
       },
       "settings": {
         "appearance": "Appearance",

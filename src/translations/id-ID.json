@@ -203,6 +203,141 @@
       "signOutMessage": "Kamu perlu masuk lagi untuk mengakses akunmu.",
       "signOutTitle": "Keluar dari akun?"
     },
+    "planning": {
+      "attachTitle": "Pratinjau lampiran",
+      "badges": {
+        "draft": "DRAF AKTIVITAS",
+        "revised": "DRAF DIPERBARUI",
+        "saved": "TERSIMPAN DI JADWAL ✓",
+        "conflict": "BENTROK JADWAL"
+      },
+      "batchHint": "Balas di chat untuk ubah atau konfirmasi",
+      "changeNotes": "Ubah catatan",
+      "changeReminder": "Ubah pengingat",
+      "changeTime": "Ubah jam",
+      "composer": {
+        "attach": "Lampirkan berkas",
+        "image": "Tambah gambar",
+        "voice": "Input suara",
+        "stop": "Berhenti mendengarkan",
+        "send": "Kirim rencana",
+        "listening": "Mendengarkan... \"{{text}}\""
+      },
+      "confirmReply": "Ya, simpan",
+      "conflictHint": "Pilih jam pengganti di bawah atau balas di chat",
+      "conflictWith": "Bentrok dengan Meeting kelompok · 13.00 WIB",
+      "datePill": "Hari ini · 7 Okt 2026",
+      "days": {
+        "today": "Rabu, 7 Okt 2026",
+        "tomorrow": "Kamis, 8 Okt 2026",
+        "friday": "Jumat, 9 Okt 2026",
+        "monday": "Senin, 12 Okt 2026"
+      },
+      "draftHint": "Atau balas di chat untuk ubah / konfirmasi",
+      "draftsFound_one": "{{count}} DRAF DITEMUKAN",
+      "draftsFound_other": "{{count}} DRAF DITEMUKAN",
+      "errorBody": "Pesanmu belum terkirim karena koneksi terputus. Coba kirim ulang atau buat aktivitas manual.",
+      "errorTitle": "Koneksi ke SARA terputus",
+      "graphNotes": "Fokus materi graph & greedy",
+      "keep": "Tetap simpan",
+      "leaveBody": "Percakapan pratinjau dan draf yang belum disimpan akan dibuang. Tidak ada perubahan pada jadwal aslimu.",
+      "manual": "Buat manual",
+      "messages": {
+        "clarifying": {
+          "user": "Tolong jadwalkan belajar algoritma besok ya",
+          "assistant": "Boleh! Mau belajar jam berapa besok, dan perlu pengingat berapa menit sebelumnya?",
+          "placeholder": "Tulis balasan untuk SARA..."
+        },
+        "draft": {
+          "user": "Pukul 10.00 WIB, ingatkan 15 menit sebelumnya. Fokus graph & greedy.",
+          "assistant": "Siap! Ini drafnya. Tekan Simpan di kartu atau balas di chat untuk ubah / konfirmasi.",
+          "placeholder": "Balas 'Oke' untuk simpan atau minta ubah..."
+        },
+        "revised": {
+          "user": "Ubah ke jam 19.00 aja dan pengingat 30 menit sebelumnya ya",
+          "assistant": "Sudah kuperbarui! Kalau cocok, tekan Simpan atau balas 'Oke' di chat.",
+          "placeholder": "Balas 'Oke' untuk simpan atau ubah lagi..."
+        },
+        "saved": {
+          "user": "Oke, simpan jadwalnya ya!",
+          "assistant": "Beres! Jadwalmu sudah masuk ke pratinjau jadwal untuk besok.",
+          "placeholder": "Ada rencana lain yang ingin dijadwalkan?"
+        },
+        "photo": {
+          "user": "Ekstrak deadline dari foto catatan ini ya",
+          "assistant": "Ketemu 2 jadwal! Simpan semua atau balas di chat jika ingin ubah:",
+          "placeholder": "Balas 'Simpan semua' atau ubah salah satu..."
+        },
+        "voice": {
+          "user": "Jadwalkan review presentasi besok pagi jam 9, ingatkan 30 menit sebelumnya",
+          "assistant": "SARA sedang menyusun jadwal...",
+          "placeholder": "Tinjau transkrip sebelum dikirim..."
+        },
+        "conflict": {
+          "user": "Jadwalkan review desain bersama tim hari ini jam 13.00",
+          "assistant": "Ada bentrok di jam 13.00 WIB. Mau pindah ke slot kosong berikut?",
+          "placeholder": "Pilih jam pengganti atau balas di chat..."
+        },
+        "error": {
+          "user": "Jadwalkan belajar algoritma besok jam 10 pagi dengan pengingat 15 menit",
+          "assistant": "Koneksi ke SARA terputus",
+          "placeholder": "Pesanmu tersimpan—coba kirim ulang..."
+        }
+      },
+      "moveTo": "Pindah ke {{time}}",
+      "notes": "Catatan: {{notes}}",
+      "notesRevision": "Bawa slide dan catatan demo",
+      "plans": {
+        "algorithms": "Belajar algoritma",
+        "design": "Review desain bersama tim",
+        "presentation": "Review presentasi",
+        "report": "Submit laporan praktikum",
+        "quiz": "Kuis Jaringan Komputer"
+      },
+      "quickReminder": "15 mnt sebelumnya",
+      "quickTime": "Pukul {{time}} WIB",
+      "reminder": "Pengingat {{minutes}} mnt sebelum ({{time}})",
+      "reminderRevision": "Ingatkan {{minutes}} menit sebelumnya",
+      "retry": "Coba kirim ulang",
+      "review": {
+        "title": "Planning Agent · Pratinjau UI",
+        "notice": "Hanya contoh UI lokal. Tanpa panggilan AI, unggahan, rekaman atau perubahan jadwal asli. Memilih skenario akan mereset pratinjau ini.",
+        "hint": "Tekan lama untuk meninjau seluruh skenario Planning Agent",
+        "releaseNotice": "Planning Agent sedang disiapkan. Pratinjau hanya tersedia di build pengembangan.",
+        "scenarios": {
+          "landing": "Halaman awal",
+          "clarifying": "Klarifikasi",
+          "draft": "Pratinjau draf",
+          "revised": "Draf diperbarui",
+          "saved": "Konfirmasi tersimpan",
+          "photo": "Foto · beberapa draf",
+          "voice": "Suara · mendengarkan & berpikir",
+          "conflict": "Bentrok jadwal",
+          "error": "Error & pemulihan"
+        }
+      },
+      "reviseFirst": "Ubah jadwal ke-1",
+      "samplePhoto": "Gunakan contoh foto",
+      "sampleDocument": "Gunakan contoh dokumen",
+      "save": "Simpan ke jadwal",
+      "saveAllReply": "Simpan semua",
+      "saveBatch_one": "Simpan terpilih ({{count}})",
+      "saveBatch_other": "Simpan semua ({{count}})",
+      "saveSelected": "Simpan terpilih ({{count}})",
+      "savedBatchReply": "Beres! {{count}} aktivitas tersimpan di pratinjau ini.",
+      "savedToast": "Aktivitas berhasil disimpan",
+      "selectDraft": "Pilih minimal satu draf untuk melanjutkan",
+      "shortDays": {
+        "today": "Rab, 7 Okt",
+        "tomorrow": "Kam, 8 Okt",
+        "friday": "Jum, 9 Okt",
+        "monday": "Sen, 12 Okt"
+      },
+      "shortReminder": "Pengingat {{minutes}} mnt",
+      "timeRevision": "Ubah ke jam {{time}}",
+      "viewActivities": "Lihat di Aktivitas",
+      "voiceTranscript": "tambahkan catatan bawa slide"
+    },
     "activityFlow": {
       "activeReminder": "Pengingat aktif",
       "cancel": "Batal",
@@ -416,8 +551,7 @@
           "review": "Belajar algoritma besok jam 10.00"
         },
         "suggestionsHeading": "COBA MULAI DENGAN",
-        "title": "Ceritakan rencanamu",
-        "trust": "Jadwal selalu kamu tinjau sebelum disimpan."
+        "title": "Ceritakan rencanamu"
       },
       "settings": {
         "appearance": "Tampilan",

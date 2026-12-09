@@ -18,6 +18,7 @@ export const resources = {
 void i18n.use(initReactI18next).init({
   defaultNS,
   fallbackLng: 'id-ID',
+  interpolation: { escapeValue: false },
   lng: 'id-ID',
   resources,
 });

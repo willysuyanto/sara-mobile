@@ -7,6 +7,7 @@ export { default as HistoryScreen } from './History/HistoryScreen';
 export { default as Landing } from './Landing/Landing';
 export { default as Login } from './Login/Login';
 export { default as Placeholder } from './Placeholder/Placeholder';
+export { default as PlannerChatScreen } from './Planner/PlannerChatScreen';
 export { default as PlannerScreen } from './Planner/PlannerScreen';
 export { default as Register } from './Register/Register';
 export { default as SettingScreen } from './Setting/SettingScreen';

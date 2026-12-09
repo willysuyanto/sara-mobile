@@ -15,8 +15,11 @@ type Properties = {
   readonly icon: LucideIconName;
   readonly loading?: boolean;
   readonly shape?: 'circle' | 'rounded';
+  readonly size?: 'md' | 'sm';
   readonly variant?: IconButtonVariant;
 } & Omit<PressableProps, 'children' | 'disabled' | 'style'>;
+
+const SMALL_CONTROL_SIZE = 36;
 
 function IconButton({
   accessibilityLabel,
@@ -24,6 +27,7 @@ function IconButton({
   icon,
   loading = false,
   shape = 'rounded',
+  size = 'md',
   variant = 'primary',
   ...props
 }: Properties) {
@@ -38,6 +42,7 @@ function IconButton({
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: disabled || loading }}
       disabled={disabled || loading}
+      hitSlop={props.hitSlop ?? (size === 'sm' ? 4 : undefined)}
       style={({ pressed }) => [
         layout.itemsCenter,
         layout.justifyCenter,
@@ -49,8 +54,8 @@ function IconButton({
               : palette(pressed).backgroundColor,
           borderColor: palette(pressed).borderColor,
           borderWidth: variant === 'secondary' ? 1 : 0,
-          height: sizes.controlMedium,
-          width: sizes.controlMedium,
+          height: size === 'sm' ? SMALL_CONTROL_SIZE : sizes.controlMedium,
+          width: size === 'sm' ? SMALL_CONTROL_SIZE : sizes.controlMedium,
         },
       ]}
     >
@@ -61,7 +66,7 @@ function IconButton({
           <Lucide
             color={palette(pressed).color}
             name={icon}
-            size={sizes.iconLarge}
+            size={size === 'sm' ? sizes.iconMedium : sizes.iconLarge}
           />
         )
       }

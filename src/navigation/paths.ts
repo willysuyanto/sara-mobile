@@ -9,6 +9,7 @@ export const enum Paths {
   Landing = 'landing',
   Login = 'login',
   Pengaturan = 'pengaturan',
+  PlannerChat = 'plannerChat',
   Register = 'register',
   Riwayat = 'riwayat',
   Sara = 'sara',

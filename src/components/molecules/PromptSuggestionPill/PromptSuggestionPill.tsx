@@ -8,6 +8,7 @@ import { useTheme } from '@/theme';
 import { Text } from '@/components/atoms';
 
 type Properties = {
+  readonly disabled?: boolean;
   readonly icon: LucideIconName;
   readonly label: string;
   readonly onPress: () => void;
@@ -15,13 +16,20 @@ type Properties = {
 
 const ICON_BADGE_SIZE = 32;
 
-function PromptSuggestionPill({ icon, label, onPress }: Properties) {
+function PromptSuggestionPill({
+  disabled = false,
+  icon,
+  label,
+  onPress,
+}: Properties) {
   const { borders, colors, gutters, layout } = useTheme();
 
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         layout.row,

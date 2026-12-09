@@ -16,6 +16,7 @@ import {
   ForgotPassword,
   Landing,
   Login,
+  PlannerChatScreen,
   Register,
   Splashscreen,
   VerifyEmail,
@@ -88,6 +89,10 @@ function ApplicationNavigator() {
               <Stack.Screen
                 component={ActivityEditor}
                 name={Paths.ActivityEdit}
+              />
+              <Stack.Screen
+                component={PlannerChatScreen}
+                name={Paths.PlannerChat}
               />
             </>
           ) : (

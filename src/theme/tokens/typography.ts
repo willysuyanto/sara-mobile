@@ -73,6 +73,11 @@ export const textStyles = {
   captionPrimary: caption,
   captionSecondary: caption,
   captionSmall: caption,
+  captionStrong: {
+    ...caption,
+    fontFamily: 'SourceSans3SemiBold',
+    fontWeight: '600',
+  },
   codeInput,
   completedItem: { ...heading4, textDecorationLine: 'line-through' },
   display,

@@ -16,6 +16,8 @@ import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
 import { Paths } from '@/navigation/paths';
 import type { RootStackParamList } from '@/navigation/types';
 
+import { PlannerChatScreen } from '@/screens';
+
 import { dashboardOverviewFixture } from '@/tests/fixtures/dashboardOverview';
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
@@ -38,6 +40,10 @@ const renderTabs = () =>
       <NavigationContainer>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen component={DashboardTabs} name={Paths.Dashboard} />
+          <Stack.Screen
+            component={PlannerChatScreen}
+            name={Paths.PlannerChat}
+          />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>,
@@ -127,8 +133,35 @@ describe('DashboardTabs', () => {
       screen.getByRole('tab', { name: 'SARA', selected: true }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText('Tulis rencanamu untuk SARA...'),
+      screen.getByLabelText('Tulis rencanamu untuk SARA...'),
     ).toBeOnTheScreen();
+  });
+
+  it('opens full-screen chat, cancels exit safely, and returns to Activities after a local save', async () => {
+    renderTabs();
+    fireEvent.press(screen.getByRole('tab', { name: 'SARA' }));
+    fireEvent(screen.getByTestId('planner-review-trigger'), 'longPress');
+    fireEvent.press(screen.getByRole('button', { name: 'Pratinjau draf' }));
+    expect(await screen.findByText('DRAF AKTIVITAS')).toBeOnTheScreen();
+    expect(screen.queryByRole('tab', { name: 'SARA' })).toBeNull();
+    fireEvent.changeText(
+      screen.getByTestId('planner-input'),
+      'Draf percakapan',
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Kembali' }));
+    expect(
+      await screen.findByText('Tinggalkan halaman ini?'),
+    ).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Batal' }));
+    expect(screen.getByTestId('planner-input')).toHaveDisplayValue(
+      'Draf percakapan',
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Simpan ke jadwal' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Lihat di Aktivitas' }));
+    expect(
+      await screen.findByRole('tab', { name: 'Aktivitas', selected: true }),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Belum ada aktivitas')).toBeOnTheScreen();
   });
 
   it('opens the history timeline from the Riwayat tab', () => {
