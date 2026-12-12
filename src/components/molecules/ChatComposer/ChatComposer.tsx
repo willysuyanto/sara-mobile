@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { Image, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 import { textStyles } from '@/theme/tokens';
@@ -7,11 +7,14 @@ import { textStyles } from '@/theme/tokens';
 import { IconButton, Text } from '@/components/atoms';
 
 type Properties = {
+  readonly attachment?: { name: string; previewUri?: string };
   readonly disabled?: boolean;
   readonly listening?: boolean;
+  readonly listeningText?: string;
   readonly onAttach?: () => void;
   readonly onChangeText: (value: string) => void;
   readonly onImage?: () => void;
+  readonly onRemoveAttachment?: () => void;
   readonly onSend: () => void;
   readonly onVoice?: () => void;
   readonly placeholder: string;
@@ -21,13 +24,17 @@ type Properties = {
 const INPUT_MIN_HEIGHT = 24;
 const INPUT_MAX_HEIGHT = 144;
 const MAX_MESSAGE_LENGTH = 500;
+const THUMBNAIL_SIZE = 40;
 
 function ChatComposer({
+  attachment = undefined,
   disabled = false,
   listening = false,
+  listeningText = undefined,
   onAttach = undefined,
   onChangeText,
   onImage = undefined,
+  onRemoveAttachment = undefined,
   onSend,
   onVoice = undefined,
   placeholder,
@@ -57,6 +64,35 @@ function ChatComposer({
       ]}
       testID="planner-composer"
     >
+      {attachment ? (
+        <View
+          style={[layout.row, layout.itemsCenter, gutters.gap_8]}
+          testID="planner-selected-media"
+        >
+          {attachment.previewUri ? (
+            <Image
+              accessible={false}
+              source={{ uri: attachment.previewUri }}
+              style={{
+                borderRadius: 8,
+                height: THUMBNAIL_SIZE,
+                width: THUMBNAIL_SIZE,
+              }}
+            />
+          ) : undefined}
+          <Text numberOfLines={2} style={layout.flex_1} variant="caption">
+            {attachment.name}
+          </Text>
+          <IconButton
+            accessibilityLabel={t('planning.media.remove')}
+            disabled={disabled || listening}
+            icon="x"
+            onPress={onRemoveAttachment}
+            size="sm"
+            variant="tertiary"
+          />
+        </View>
+      ) : undefined}
       <View>
         {!value && !listening ? (
           <View
@@ -94,7 +130,8 @@ function ChatComposer({
           testID="planner-input"
           value={
             listening
-              ? t('planning.composer.listening', { text: value })
+              ? (listeningText ??
+                t('planning.composer.listening', { text: value }))
               : value
           }
         />
@@ -133,7 +170,7 @@ function ChatComposer({
         </View>
         <IconButton
           accessibilityLabel={t('planning.composer.send')}
-          disabled={disabled || listening || !value.trim()}
+          disabled={disabled || listening || (!value.trim() && !attachment)}
           icon="arrow-up"
           onPress={onSend}
           shape="circle"

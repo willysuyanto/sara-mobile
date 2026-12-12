@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+import { pick } from '@react-native-documents/picker';
 import {
   act,
   fireEvent,
@@ -11,11 +12,16 @@ import { DeviceEventEmitter, Platform } from 'react-native';
 
 import { Paths } from '@/navigation/paths';
 
+import { plannerPdfFixture } from '@/tests/fixtures/plannerMedia';
 import TestAppWrapper from '@/tests/TestAppWrapper';
 
 import PlannerScreen from './PlannerScreen';
 
-const navigation = { navigate: jest.fn() };
+const unsubscribe = () => {};
+const navigation = {
+  addListener: jest.fn(() => unsubscribe),
+  navigate: jest.fn(),
+};
 const renderPlanner = () =>
   render(
     <PlannerScreen
@@ -49,12 +55,13 @@ it('lets users choose a suggestion, edit it, and open a local conversation', () 
   expect(composer).toHaveDisplayValue('Belajar besok\nBaca catatan');
   const example = 'Belajar algoritma besok jam 10.00';
   fireEvent.press(screen.getByRole('button', { name: example }));
-  expect(composer).toHaveDisplayValue(example);
+  expect(composer).toHaveDisplayValue(
+    'Jadwalkan belajar algoritma besok pukul 10.00',
+  );
   fireEvent.changeText(composer, 'Review materi APPL besok jam 10 pagi');
   fireEvent.press(screen.getByRole('button', { name: 'Kirim rencana' }));
   expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerChat, {
     message: 'Review materi APPL besok jam 10 pagi',
-    scenario: 'clarifying',
   });
   expect(composer).toHaveDisplayValue('Review materi APPL besok jam 10 pagi');
 });
@@ -81,9 +88,33 @@ it('exposes all nine review scenarios only after long pressing the role label', 
   fireEvent(screen.getByTestId('planner-review-trigger'), 'longPress');
   expect(screen.getByText('Planning Agent · Pratinjau UI')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Error & pemulihan' }));
-  expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerChat, {
+  expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerPreview, {
     scenario: 'error',
   });
+});
+
+it('transfers real attachment ownership to live chat rather than a fixture scenario', async () => {
+  jest.mocked(pick).mockResolvedValueOnce([plannerPdfFixture]);
+  renderPlanner();
+  fireEvent.press(screen.getByRole('button', { name: 'Lampirkan berkas' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Pilih PDF' }));
+  expect(await screen.findByText('Lecture notes.pdf')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Kirim rencana' }));
+  const chatCall = jest
+    .mocked(navigation.navigate)
+    .mock.calls.find(([name]) => name === Paths.PlannerChat);
+  expect(chatCall?.[1]).toEqual(
+    expect.objectContaining({
+      media: {
+        kind: 'document',
+        mime: 'application/pdf',
+        name: 'Lecture notes.pdf',
+        size: 100,
+        uri: expect.stringMatching(/^\/cache\/sara-planner-/) as unknown,
+      },
+    }),
+  );
+  expect(screen.queryByText('Lecture notes.pdf')).toBeNull();
 });
 
 it('uses the reference headline, small labels, and composer typography', () => {

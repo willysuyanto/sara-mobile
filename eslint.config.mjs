@@ -178,6 +178,6 @@ export default defineConfig(
     },
   },
   {
-    ignores: ['coverage/**', 'plugins/**'],
+    ignores: ['coverage/**', 'plugins/**', 'scripts/**'],
   },
 );

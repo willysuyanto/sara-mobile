@@ -8,7 +8,8 @@ import { useTheme } from '@/theme';
 import { BrandSymbol, Text } from '@/components/atoms';
 
 type Properties = PropsWithChildren<{
-  readonly attachment?: 'document' | 'image';
+  readonly attachment?: 'audio' | 'document' | 'image';
+  readonly attachmentName?: string;
   readonly sender: 'error' | 'sara' | 'thinking' | 'user';
   readonly text: string;
   readonly title?: string;
@@ -20,6 +21,7 @@ const BUBBLE_RADIUS = 20;
 
 function Message({
   attachment = undefined,
+  attachmentName = undefined,
   children = undefined,
   sender,
   text,
@@ -109,7 +111,13 @@ function Message({
             <Lucide
               accessible={false}
               color={colors.actionOnPrimary}
-              name={attachment === 'image' ? 'image' : 'file-text'}
+              name={
+                attachment === 'image'
+                  ? 'image'
+                  : attachment === 'audio'
+                    ? 'mic'
+                    : 'file-text'
+              }
               size={ICON_SIZE}
             />
             <Text
@@ -117,9 +125,10 @@ function Message({
               style={layout.flex_1}
               variant="caption"
             >
-              {attachment === 'image'
-                ? 'foto-catatan-kuliah.jpg'
-                : 'jadwal-kuliah.pdf'}
+              {attachmentName ??
+                (attachment === 'image'
+                  ? 'foto-catatan-kuliah.jpg'
+                  : 'jadwal-kuliah.pdf')}
             </Text>
           </View>
         ) : undefined}

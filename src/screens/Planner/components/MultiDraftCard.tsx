@@ -1,5 +1,3 @@
-import type { DemoPlan } from '../demo';
-
 import { Lucide } from '@react-native-vector-icons/lucide/static';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -9,15 +7,32 @@ import { useTheme } from '@/theme';
 import { Button, Text } from '@/components/atoms';
 
 type Properties = {
+  readonly disabled?: boolean;
+  readonly loading?: boolean;
   readonly onSave: () => void;
   readonly onSelect: (id: string) => void;
-  readonly plans: readonly DemoPlan[];
+  readonly plans: readonly {
+    disabled?: boolean;
+    id: string;
+    issue?: string;
+    meta: string;
+    title: string;
+  }[];
+  readonly saveDisabled?: boolean;
   readonly selected: readonly string[];
 };
 const CHECKBOX_SIZE = 24;
 const ICON_SIZE = 16;
 
-function MultiDraftCard({ onSave, onSelect, plans, selected }: Properties) {
+function MultiDraftCard({
+  disabled = false,
+  loading = false,
+  onSave,
+  onSelect,
+  plans,
+  saveDisabled = false,
+  selected,
+}: Properties) {
   const { t } = useTranslation();
   const { colors, components, gutters, layout } = useTheme();
   return (
@@ -52,9 +67,13 @@ function MultiDraftCard({ onSave, onSelect, plans, selected }: Properties) {
       </View>
       {plans.map((plan) => (
         <Pressable
-          accessibilityLabel={t(`planning.plans.${plan.name}`)}
+          accessibilityLabel={plan.title}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: selected.includes(plan.id) }}
+          accessibilityState={{
+            checked: selected.includes(plan.id),
+            disabled: disabled || !!plan.disabled,
+          }}
+          disabled={disabled || plan.disabled}
           key={plan.id}
           onPress={() => {
             onSelect(plan.id);
@@ -98,16 +117,20 @@ function MultiDraftCard({ onSave, onSelect, plans, selected }: Properties) {
             ) : undefined}
           </View>
           <View style={[layout.flex_1, gutters.gap_4]}>
-            <Text variant="label">{t(`planning.plans.${plan.name}`)}</Text>
+            <Text variant="label">{plan.title}</Text>
             <Text color="textSupporting" variant="caption">
-              {t(`planning.shortDays.${plan.day}`)} · {plan.time} ·{' '}
-              {t('planning.shortReminder', { minutes: plan.reminder })}
+              {plan.meta}
             </Text>
+            {plan.issue ? (
+              <Text color="statusWarningText" variant="caption">
+                {plan.issue}
+              </Text>
+            ) : undefined}
           </View>
         </Pressable>
       ))}
       <Button
-        disabled={selected.length === 0}
+        disabled={disabled || saveDisabled || selected.length === 0}
         fullWidth
         label={t(
           selected.length === plans.length || selected.length === 0
@@ -123,6 +146,7 @@ function MultiDraftCard({ onSave, onSelect, plans, selected }: Properties) {
             size={ICON_SIZE}
           />
         }
+        loading={loading}
         onPress={onSave}
         shape="pill"
       />

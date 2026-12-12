@@ -16,7 +16,7 @@ import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
 import { Paths } from '@/navigation/paths';
 import type { RootStackParamList } from '@/navigation/types';
 
-import { PlannerChatScreen } from '@/screens';
+import { PlannerChatScreen, PlannerPreviewScreen } from '@/screens';
 
 import { dashboardOverviewFixture } from '@/tests/fixtures/dashboardOverview';
 import TestAppWrapper from '@/tests/TestAppWrapper';
@@ -43,6 +43,10 @@ const renderTabs = () =>
           <Stack.Screen
             component={PlannerChatScreen}
             name={Paths.PlannerChat}
+          />
+          <Stack.Screen
+            component={PlannerPreviewScreen}
+            name={Paths.PlannerPreview}
           />
         </Stack.Navigator>
       </NavigationContainer>

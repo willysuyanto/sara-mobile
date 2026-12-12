@@ -28,6 +28,7 @@ const NETWORK_ERROR_STATUS = 0;
 const NO_RETRY = 0;
 const UNAUTHORIZED_STATUS = 401;
 const NO_CONTENT_STATUS = 204;
+const MILLISECONDS_PER_SECOND = 1000;
 
 const messageResponseSchema = z.object({
   message: z.string(),
@@ -61,20 +62,26 @@ const errorResponseSchema = z.object({
 });
 
 export type AuthRequestOptions = {
+  body?: ArrayBuffer;
+  contentType?: string;
   json?: unknown;
   method: 'delete' | 'get' | 'patch' | 'post';
   searchParams?: Record<string, number | string>;
+  signal?: AbortSignal;
+  timeout?: number;
   token?: string;
 };
 
 type AuthApiErrorDetails = {
   code?: string;
   requestId?: string;
+  retryAt?: number;
 };
 
 export class AuthApiError extends Error {
   readonly code?: string;
   readonly requestId?: string;
+  readonly retryAt?: number;
   readonly status: number;
 
   constructor(
@@ -87,6 +94,7 @@ export class AuthApiError extends Error {
     this.status = status;
     this.code = details.code;
     this.requestId = details.requestId;
+    this.retryAt = details.retryAt;
   }
 }
 
@@ -97,13 +105,25 @@ export async function authRequest(path: string, options: AuthRequestOptions) {
       method: options.method,
       redirect: 'manual',
       retry: NO_RETRY,
+      ...(options.body === undefined ? {} : { body: options.body }),
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
       ...(options.json === undefined ? {} : { json: options.json }),
       ...(options.searchParams === undefined
         ? {}
         : { searchParams: options.searchParams }),
-      ...(options.token === undefined
+      ...(options.token === undefined && options.contentType === undefined
         ? {}
-        : { headers: { Authorization: `Bearer ${options.token}` } }),
+        : {
+            headers: {
+              ...(options.token === undefined
+                ? {}
+                : { Authorization: `Bearer ${options.token}` }),
+              ...(options.contentType === undefined
+                ? {}
+                : { 'Content-Type': options.contentType }),
+            },
+          }),
     });
     return response.status === NO_CONTENT_STATUS
       ? undefined
@@ -129,11 +149,26 @@ async function toAuthApiError(error: unknown) {
   const body: unknown = await error.response.json().catch(() => {});
   const details = errorResponseSchema.safeParse(body);
   const { code, message, requestId } = details.success ? details.data : {};
+  const retryAfter = error.response.headers.get('Retry-After');
+  const retryAt = retryAfter
+    ? /^\d+$/.test(retryAfter)
+      ? Date.now() + Number(retryAfter) * MILLISECONDS_PER_SECOND
+      : Date.parse(retryAfter)
+    : undefined;
 
   return new AuthApiError(
     error.response.status,
     message ?? GENERIC_ERROR_MESSAGE,
-    { code, requestId },
+    {
+      code,
+      requestId,
+      retryAt:
+        retryAt !== undefined &&
+        Number.isFinite(retryAt) &&
+        retryAt > Date.now()
+          ? retryAt
+          : undefined,
+    },
   );
 }
 

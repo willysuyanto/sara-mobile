@@ -17,6 +17,7 @@ import {
   Landing,
   Login,
   PlannerChatScreen,
+  PlannerPreviewScreen,
   Register,
   Splashscreen,
   VerifyEmail,
@@ -94,6 +95,12 @@ function ApplicationNavigator() {
                 component={PlannerChatScreen}
                 name={Paths.PlannerChat}
               />
+              {__DEV__ ? (
+                <Stack.Screen
+                  component={PlannerPreviewScreen}
+                  name={Paths.PlannerPreview}
+                />
+              ) : undefined}
             </>
           ) : (
             <>

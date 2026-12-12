@@ -28,6 +28,8 @@ const CREATED_STATUS = 201;
 const OK_STATUS = 200;
 const UNAUTHORIZED_STATUS = 401;
 const UNAVAILABLE_STATUS = 503;
+const RATE_LIMIT_STATUS = 429;
+const MILLISECONDS_PER_SECOND = 1000;
 
 const user = { email: 'user@example.com', id: 1, name: 'Jane Doe' };
 const token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig';
@@ -206,6 +208,39 @@ it('preserves the HTTP status and error details', async () => {
     status: UNAVAILABLE_STATUS,
   });
   expect(mockFetch).toHaveBeenCalledTimes(1);
+});
+
+it('parses Retry-After so callers can block early retries', async () => {
+  const retryAfterSeconds = 30;
+  mockFetch.mockImplementationOnce(async (input) => {
+    lastRequestBody = await readRequestBody(input);
+    return new Response(
+      // eslint-disable-next-line unicorn/prefer-response-static-json -- Response.json is not in React Native's types.
+      JSON.stringify({
+        message: 'Tell me about parallel arrays.',
+        success: false,
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'Retry-After': String(retryAfterSeconds),
+        },
+        status: RATE_LIMIT_STATUS,
+      },
+    );
+  });
+  const before = Date.now();
+  const error: unknown = await AuthServices.login({
+    email: 'user@example.com',
+    password: 'Passw0rd!',
+  }).catch((error_: unknown) => error_);
+  expect(error).toMatchObject({
+    retryAt: expect.any(Number) as unknown,
+    status: RATE_LIMIT_STATUS,
+  });
+  expect((error as AuthApiError).retryAt).toBeGreaterThanOrEqual(
+    before + retryAfterSeconds * MILLISECONDS_PER_SECOND,
+  );
 });
 
 it('preserves the HTTP status when the error body is not JSON', async () => {

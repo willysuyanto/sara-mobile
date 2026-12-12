@@ -1,5 +1,3 @@
-import type { DemoPlan } from '../demo';
-
 import { Lucide } from '@react-native-vector-icons/lucide/static';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -8,24 +6,41 @@ import { useTheme } from '@/theme';
 
 import { AssetByVariant, Button, Text } from '@/components/atoms';
 
-import { reminderClock } from '../demo';
+export type PlanCardData = {
+  id: string;
+  notes?: string;
+  reminder?: string;
+  schedule: string;
+  title: string;
+};
 
 type Properties = {
+  readonly badge?: string;
+  readonly conflictText?: string;
+  readonly disabled?: boolean;
+  readonly loading?: boolean;
   readonly onSave: () => void;
   readonly onView: () => void;
-  readonly plan: DemoPlan;
+  readonly plan: PlanCardData;
   readonly status: 'conflict' | 'draft' | 'revised' | 'saved';
 };
 const ICON_SIZE = 20;
 
-function PlanCard({ onSave, onView, plan, status }: Properties) {
+function PlanCard({
+  badge = undefined,
+  conflictText = undefined,
+  disabled = false,
+  loading = false,
+  onSave,
+  onView,
+  plan,
+  status,
+}: Properties) {
   const { t } = useTranslation();
   const { colors, components, gutters, layout } = useTheme();
   const saved = status === 'saved';
   const conflict = status === 'conflict';
-  const notes =
-    plan.notes ??
-    (plan.name === 'algorithms' ? t('planning.graphNotes') : undefined);
+  const notes = plan.notes;
   return (
     <View
       style={[
@@ -85,11 +100,11 @@ function PlanCard({ onSave, onView, plan, status }: Properties) {
             }
             variant="caption"
           >
-            {t(`planning.badges.${status}`)}
+            {badge ?? t(`planning.badges.${status}`)}
           </Text>
         </View>
         <Text accessibilityRole="header" variant="heading3">
-          {t(`planning.plans.${plan.name}`)}
+          {plan.title}
         </Text>
         <View style={gutters.gap_8}>
           <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
@@ -100,34 +115,33 @@ function PlanCard({ onSave, onView, plan, status }: Properties) {
               size={ICON_SIZE}
             />
             <Text style={layout.flex_1} variant="bodySmall">
-              {t(`planning.days.${plan.day}`)} · {plan.time} WIB
+              {plan.schedule}
             </Text>
           </View>
-          <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
-            <Lucide
-              accessible={false}
-              color={colors.actionPrimary}
-              name="bell-ring"
-              size={ICON_SIZE}
-            />
-            <Text
-              color="textSupporting"
-              style={layout.flex_1}
-              variant="bodySmall"
-            >
-              {t('planning.reminder', {
-                minutes: plan.reminder,
-                time: reminderClock(plan),
-              })}
-            </Text>
-          </View>
+          {plan.reminder ? (
+            <View style={[layout.row, layout.itemsCenter, gutters.gap_8]}>
+              <Lucide
+                accessible={false}
+                color={colors.actionPrimary}
+                name="bell-ring"
+                size={ICON_SIZE}
+              />
+              <Text
+                color="textSupporting"
+                style={layout.flex_1}
+                variant="bodySmall"
+              >
+                {plan.reminder}
+              </Text>
+            </View>
+          ) : undefined}
           {notes && !saved ? (
             <Text color="textMuted" variant="caption">
               {t('planning.notes', { notes })}
             </Text>
           ) : undefined}
         </View>
-        {conflict ? (
+        {conflict && conflictText ? (
           <View
             style={[
               layout.row,
@@ -151,7 +165,7 @@ function PlanCard({ onSave, onView, plan, status }: Properties) {
               style={layout.flex_1}
               variant="caption"
             >
-              {t('planning.conflictWith')}
+              {conflictText}
             </Text>
           </View>
         ) : undefined}
@@ -184,6 +198,7 @@ function PlanCard({ onSave, onView, plan, status }: Properties) {
         ) : (
           <>
             <Button
+              disabled={disabled}
               fullWidth
               label={t(conflict ? 'planning.keep' : 'planning.save')}
               leadingIcon={
@@ -196,6 +211,7 @@ function PlanCard({ onSave, onView, plan, status }: Properties) {
                   />
                 )
               }
+              loading={loading}
               onPress={onSave}
               shape="pill"
               variant={conflict ? 'secondary' : 'primary'}

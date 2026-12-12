@@ -61,6 +61,37 @@ No native cache deletion, dependency downgrade, or architecture removal is
 required for this memory limit. After adding a native dependency, a successful
 native rebuild is still required; restarting Metro is not enough.
 
+## Native build caching
+
+Ninja keeps object files under `node_modules/<library>/android/.cxx/Debug/<hash>/<abi>`
+and the app's own `.cxx` directory. A normal rebuild reuses them, so most of a
+second build is linking and Java work. Keep those directories:
+
+- Do not run `gradlew clean` or delete `.cxx` between routine builds.
+- Delete only the affected library's `.cxx` when a previous build was killed and
+  Ninja reports a locked `.ninja_deps`, or after changing NDK, CMake, ABI, or the
+  library version.
+- Build one ABI locally (`--active-arch-only` or
+  `-PreactNativeArchitectures=arm64-v8a`). The default property is now
+  `arm64-v8a`: 64-bit ARM covers current phones, while `armeabi-v7a` is legacy
+  32-bit and `x86`/`x86_64` are emulators. `yarn android` also passes
+  `--active-arch-only`, so it targets the connected device; a plain Gradle build
+  uses the property. Multiple devices need the single target to be unambiguous
+  (for example, disconnect the other one).
+
+Gradle's local build cache is enabled (`org.gradle.caching=true`). For extra C/C++
+reuse across clean builds, install [`ccache`](https://ccache.dev/) and pass it as
+the compiler launcher; it also survives deleted `.cxx` folders. CMake arguments
+are injected in `android/build.gradle` for every subproject:
+
+```gradle
+arguments("-DCMAKE_C_COMPILER_LAUNCHER=ccache",
+          "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
+```
+
+Expect the first build after enabling it to be slow; later builds hit the cache.
+Do not combine this with multi-job native pools unless memory allows it.
+
 Metro excludes native `.cxx`/`.gradle` caches and Android build output, including
 those under `node_modules`. CMake creates and deletes temporary directories while
 building; watching these can crash Metro's Windows fallback watcher with `ENOENT`.

@@ -4,6 +4,7 @@ import type { StackScreenProps } from '@react-navigation/stack';
 import type { Paths } from '@/navigation/paths';
 
 import type { ChatScenario } from '@/screens/Planner/demo';
+import type { PlannerMedia } from '@/screens/Planner/media';
 
 export type RootScreenProps<
   S extends keyof RootStackParamList = keyof RootStackParamList,
@@ -17,7 +18,13 @@ export type RootStackParamList = {
   [Paths.ForgotPassword]: undefined;
   [Paths.Landing]: undefined;
   [Paths.Login]: { email?: string } | undefined;
-  [Paths.PlannerChat]: {
+  [Paths.PlannerChat]:
+    | {
+        media?: PlannerMedia;
+        message?: string;
+      }
+    | undefined;
+  [Paths.PlannerPreview]: {
     attachment?: 'document' | 'image';
     message?: string;
     scenario: ChatScenario;

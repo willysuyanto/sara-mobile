@@ -1,42 +1,66 @@
-# Planning Agent UI review
+# Planning Agent
 
-Phase 1 implements the nine states on `figcraft://node/14308` and the rest of
-**09 · Planning Agent Flow**, using local fixtures only. API implementation is
-paused until UI approval.
+## Status
 
-## Open the preview
+The nine approved states on `figcraft://node/14308` are implemented. The live
+**SARA** tab now uses the Planning API for text drafts, conflict alternatives,
+single and batch confirmation, image/PDF extraction, and voice transcription.
+Chat revision stays deferred on purpose; see the
+[backend handoff](planning-agent-backend-gaps.md).
 
-In a development build, open the **SARA** tab and long-press **Asisten SARA**.
-The same long-press menu is available on the chat title. Choose any of the nine
-scenarios; choosing a scenario intentionally resets the local preview.
+The old fixture flow is kept only as an explicit development preview at
+`plannerPreview`, opened by long-pressing **Asisten SARA**. Normal sends never use
+the fixture reducer, and a real attachment never creates sample schedules.
 
-## Review paths
+## How it works
 
-- **Landing / clarification:** choose a prompt, edit it, send, then select a time.
-  The composer is anchored above the tab bar and the keyboard, outside the
-  scrolling content.
-- **Draft / revision:** change the time, reminder, or notes. Confirm using either
-  the card button, quick reply, or `Oke` in the composer.
-- **Saved:** confirmation stays inline, with a toast and a link to Activities.
-  Preview saves do not add activities to that list.
-- **Photo:** use a sample photo/document; select or deselect drafts before saving.
-  Adding an attachment during an existing draft keeps the earlier draft.
-- **Voice:** stop the simulated microphone, edit the transcript, then send it.
-- **Conflict:** choose an alternative time or save the displayed time anyway.
-- **Recovery:** retry the retained message or open the existing manual editor.
-- **Cancellation:** cancel an attachment or exit dialog and verify text/drafts
-  remain. Returning from the manual editor also retains the conversation.
+- A complete Indonesian command creates a conversation, then a server draft.
+- The draft card shows only server fields: name, start, reminder, notes, conflict
+  names, expiry, and validation issues.
+- Confirmation posts the current interpretation ID and, for a chosen alternative,
+  both alternative timestamps. Saved cards use the returned Activity IDs.
+- `Oke`/quick replies confirm; they are never sent to the parser.
+- Clarification asks for a new complete command because contextual replies are not
+  understood by the backend yet.
+- Photo/PDF or voice output opens a review sheet first; the user edits the extracted
+  text, then chooses a single command or a batch list.
+- Media is uploaded as raw binary when sent, deleted from app storage only after a
+  reviewed command is accepted, and cleaned up on removal or unmount.
+- Successful saves invalidate Activities, Dashboard, and reminder queries.
 
-## Limits
+## Safety behavior
 
-No Planning Agent requests, uploads, microphone access, or real saves are made.
-Typed messages advance deterministic fixture states; they are not interpreted by
-AI. The manual fallback opens the existing Activity editor, whose normal save
-behavior is unchanged. Preview conversations live in screen memory and are lost
-on confirmed exit, scenario reset, or app restart. Release builds keep the
-unfinished planner disabled.
+- Timeouts retain the exact request. Retrying confirmation replays that same
+  payload to avoid creating duplicate activities.
+- An accepted-but-lost message is reconciled from the conversation before
+  resubmitting.
+- `Retry-After` blocks manual retries until the server-provided time; there are no
+  automatic retries.
+- Expired, superseded, stale, malformed, rate-limited, provider-disabled, and
+  conflict responses never render saved confirmation.
+- Saving despite a conflict is not faked: the API lacks an override, so the user is
+  told to choose an alternative or create manually.
+- Revisions, mixed-source drafts, and batch-item edits show explicit limitations
+  instead of changing local state.
 
-Check small screens, keyboard behavior, English/Indonesian copy, and both themes
-before approving Phase 2. Automated tests cover local interactions, navigation,
-typography, English selection labels, and dark semantic colors; they do not prove
-pixel-perfect rendering on every device.
+## Native inputs
+
+- Photos use the system picker; camera access is opt-in and asks permission only
+  where the plugin requires it.
+- PDFs use the system document picker and are copied into app-private storage.
+- Voice records WAV (16 kHz, mono, 16-bit PCM) after microphone permission.
+- Files and recordings are size/format-checked locally; only app-owned files are
+  deleted.
+
+## Review the fixture preview
+
+In a development build, long-press **Asisten SARA** and choose one of the nine
+states. The picker resets the local fixture and remains a design-review tool only.
+
+## Verification
+
+Automated tests cover service contracts, idempotent recovery, cancellation, draft
+expiry, conflict recovery, selected batch confirmation, required media review, and
+the UI's refusal to show success before the API returns it. A live authenticated
+backend, AI providers, native recording, and camera behavior still need device
+acceptance testing with a dedicated test account.

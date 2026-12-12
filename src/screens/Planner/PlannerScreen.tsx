@@ -1,4 +1,4 @@
-import type { ChatScenario, PlannerScenario } from './demo';
+import type { PlannerScenario } from './demo';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 
@@ -16,12 +16,13 @@ import { Paths } from '@/navigation/paths';
 import type { RootScreenProps, RootTabParamList } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-import { AssetByVariant, BrandLogo, Button, Text } from '@/components/atoms';
+import { AssetByVariant, BrandLogo, Text } from '@/components/atoms';
 import { ChatComposer, PromptSuggestionPill } from '@/components/molecules';
-import { BottomSheet } from '@/components/organisms';
 import { SafeScreen } from '@/components/templates';
 
+import PlannerMediaOverlays from './PlannerMediaOverlays';
 import PlannerPreviewMenu from './PlannerPreviewMenu';
+import usePlannerMedia from './usePlannerMedia';
 
 type Properties = CompositeScreenProps<
   BottomTabScreenProps<RootTabParamList, Paths.Sara>,
@@ -40,25 +41,18 @@ function PlannerScreen({ navigation }: Properties) {
   const { t } = useTranslation();
   const { backgrounds, gutters, layout } = useTheme();
   const [draft, setDraft] = useState('');
-  const [scenario, setScenario] = useState<ChatScenario>('clarifying');
   const [review, setReview] = useState(false);
-  const [attachmentSheet, setAttachmentSheet] = useState(false);
-  const open = (
-    next: ChatScenario,
-    attachment?: 'document' | 'image',
-    message?: string,
-  ) => {
-    if (!__DEV__) return;
+  const media = usePlannerMedia(navigation);
+  const open = (message?: string) => {
     Keyboard.dismiss();
-    setAttachmentSheet(false);
     navigation.navigate(Paths.PlannerChat, {
-      attachment,
+      media: media.take(),
       message,
-      scenario: next,
     });
   };
   const choose = (next: PlannerScenario) => {
-    if (next !== 'landing') open(next);
+    if (__DEV__ && next !== 'landing')
+      navigation.navigate(Paths.PlannerPreview, { scenario: next });
   };
   return (
     <SafeScreen
@@ -141,21 +135,16 @@ function PlannerScreen({ navigation }: Properties) {
             </Text>
             {SUGGESTIONS.map((suggestion) => (
               <PromptSuggestionPill
-                disabled={!__DEV__}
+                disabled={media.busy || media.recording}
                 icon={suggestion.icon}
                 key={suggestion.id}
                 label={t(`main_flow.planner.suggestions.${suggestion.id}`)}
                 onPress={() => {
                   if (suggestion.id === 'photo') {
                     Keyboard.dismiss();
-                    setAttachmentSheet(true);
+                    media.openSheet();
                   } else {
-                    setDraft(
-                      t(`main_flow.planner.suggestions.${suggestion.id}`),
-                    );
-                    setScenario(
-                      suggestion.id === 'meeting' ? 'conflict' : 'clarifying',
-                    );
+                    setDraft(t(`planning.api.prompts.${suggestion.id}`));
                   }
                 }}
               />
@@ -171,34 +160,27 @@ function PlannerScreen({ navigation }: Properties) {
           testID="planner-landing-footer"
         >
           <ChatComposer
-            disabled={!__DEV__}
+            {...media.composer}
+            disabled={media.busy}
             onAttach={() => {
-              Keyboard.dismiss();
-              setAttachmentSheet(true);
+              media.openSheet();
             }}
             onChangeText={setDraft}
             onImage={() => {
-              Keyboard.dismiss();
-              setAttachmentSheet(true);
+              media.openSheet();
+            }}
+            onRemoveAttachment={() => {
+              media.remove();
             }}
             onSend={() => {
-              if (draft.trim()) open(scenario, undefined, draft.trim());
+              if (media.asset || draft.trim()) open(draft.trim() || undefined);
             }}
             onVoice={() => {
-              open('voice');
+              void media.voice();
             }}
             placeholder={t('main_flow.planner.placeholder')}
             value={draft}
           />
-          {__DEV__ ? undefined : (
-            <Text
-              color="textSupporting"
-              style={{ textAlign: 'center' }}
-              variant="caption"
-            >
-              {t('planning.review.releaseNotice')}
-            </Text>
-          )}
         </View>
       </KeyboardAvoidingView>
       <PlannerPreviewMenu
@@ -208,31 +190,7 @@ function PlannerScreen({ navigation }: Properties) {
         onSelect={choose}
         visible={review}
       />
-      <BottomSheet
-        onClose={() => {
-          setAttachmentSheet(false);
-        }}
-        title={t('planning.attachTitle')}
-        visible={attachmentSheet}
-      >
-        <Text color="textSupporting" variant="bodySmall">
-          {t('planning.review.notice')}
-        </Text>
-        <Button
-          label={t('planning.samplePhoto')}
-          onPress={() => {
-            open('photo', 'image');
-          }}
-          variant="secondary"
-        />
-        <Button
-          label={t('planning.sampleDocument')}
-          onPress={() => {
-            open('photo', 'document');
-          }}
-          variant="secondary"
-        />
-      </BottomSheet>
+      <PlannerMediaOverlays media={media} />
     </SafeScreen>
   );
 }

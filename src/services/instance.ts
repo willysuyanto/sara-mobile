@@ -82,13 +82,13 @@ async function logApiResponse(request: Request, response: Response) {
     return;
   }
 
-  const isAuth = request.url.includes('/auth/');
+  const isPrivate = /\/(?:auth|ai)\//.test(request.url);
   const contentType = response.headers.get('content-type') ?? '';
   const body =
-    isAuth || !contentType.includes('json')
+    isPrivate || !contentType.includes('json')
       ? ''
       : await readResponseBody(response);
-  const suffix = isAuth ? '\n(response body hidden)' : body;
+  const suffix = isPrivate ? '\n(response body hidden)' : body;
 
   console.warn(
     `[api] ${response.status} ${request.method} ${request.url}${suffix}`,

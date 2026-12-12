@@ -35,6 +35,12 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string/>
+	<key>NSCameraUsageDescription</key>
+	<string>SARA uses your camera to capture notes you choose to plan from.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SARA uses your microphone only when you record a planning message.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SARA lets you select a photo of notes to review for planning.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIBackgroundModes</key>

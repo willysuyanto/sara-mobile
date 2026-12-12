@@ -1,4 +1,5 @@
 import './react-native-mmkv';
+import './planner-media';
 import './react-native-datetimepicker';
 import './react-native-firebase-remote-config';
 import './react-native-keychain';
