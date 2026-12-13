@@ -9,6 +9,7 @@ import {
 
 import { useSession } from '@/hooks/domain/auth/session';
 import { DashboardQueryKey } from '@/hooks/domain/dashboard/useDashboard';
+import { HistoryQueryKey } from '@/hooks/domain/history/useHistory';
 
 import { ActivityServices } from './activityService';
 
@@ -33,6 +34,7 @@ export function useActivityActions() {
       client.invalidateQueries({ queryKey: [ActivityQueryKey.detail] }),
       client.invalidateQueries({ queryKey: [ActivityQueryKey.reminders] }),
       client.invalidateQueries({ queryKey: [DashboardQueryKey.overview] }),
+      client.invalidateQueries({ queryKey: [HistoryQueryKey.timeline] }),
     ]);
 
   const create = useMutation({
@@ -144,6 +146,7 @@ export function useActivityStatus() {
           client.invalidateQueries({ queryKey: [ActivityQueryKey.detail] }),
           client.invalidateQueries({ queryKey: [ActivityQueryKey.reminders] }),
           client.invalidateQueries({ queryKey: [DashboardQueryKey.overview] }),
+          client.invalidateQueries({ queryKey: [HistoryQueryKey.timeline] }),
         ]);
       }
       return undefined;

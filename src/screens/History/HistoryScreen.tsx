@@ -1,12 +1,21 @@
-import type { AuditActor, AuditGroup } from '@/mocks/mainFlow';
-
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
+import { useHistoryTimeline } from '@/hooks';
+import type {
+  HistoryEvent,
+  HistoryFilter,
+} from '@/hooks/domain/history/schema';
 import { useTheme } from '@/theme';
 
-import { AssetByVariant, Chip, Text } from '@/components/atoms';
+import {
+  AssetByVariant,
+  Button,
+  Chip,
+  Skeleton,
+  Text,
+} from '@/components/atoms';
 import {
   AuditLogRow,
   Card,
@@ -17,31 +26,31 @@ import {
 } from '@/components/molecules';
 import { SafeScreen } from '@/components/templates';
 
-import { auditGroups } from '@/mocks/mainFlow';
+import { buildHistory } from './viewModel';
 
-type Filter = 'all' | AuditActor;
 type Properties = {
-  readonly data?: readonly AuditGroup[];
+  readonly data?: readonly HistoryEvent[];
 };
 
-const FILTERS: readonly Filter[] = ['all', 'user', 'sara'];
+const FILTERS: readonly HistoryFilter[] = ['all', 'user', 'sara'];
+const SKELETON_ROWS = [0, 1, 2, 3] as const;
 const EMPTY_HEIGHT = 124;
 const EMPTY_WIDTH = 200;
+const SKELETON_ROW_HEIGHT = 64;
 
-function HistoryScreen({ data = auditGroups }: Properties) {
-  const { t } = useTranslation();
+function HistoryScreen({ data: injectedData = undefined }: Properties) {
+  const { i18n, t } = useTranslation();
   const { backgrounds, gutters } = useTheme();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<HistoryFilter>('all');
+  const query = useHistoryTimeline(injectedData === undefined);
+  const events = injectedData ?? query.data;
+  const groups = events
+    ? buildHistory(events, filter, i18n.language, new Date(), t)
+    : undefined;
 
-  const groups = data
-    .map((group) => ({
-      ...group,
-      entries:
-        filter === 'all'
-          ? group.entries
-          : group.entries.filter((entry) => entry.actor === filter),
-    }))
-    .filter((group) => group.entries.length > 0);
+  const refresh = () => {
+    void query.refetch();
+  };
 
   return (
     <SafeScreen
@@ -55,6 +64,9 @@ function HistoryScreen({ data = auditGroups }: Properties) {
           gutters.paddingTop_16,
           { flexGrow: 1, gap: 16 },
         ]}
+        refreshControl={
+          <RefreshControl onRefresh={refresh} refreshing={query.isRefetching} />
+        }
       >
         <ScreenHeader title={t('main_flow.history.title')} />
 
@@ -62,15 +74,20 @@ function HistoryScreen({ data = auditGroups }: Properties) {
           {t('main_flow.history.summary')}
         </Text>
 
-        <View style={[gutters.gap_4, { flexDirection: 'row' }]}>
+        <ScrollView
+          contentContainerStyle={[
+            gutters.gap_4,
+            { alignItems: 'center', flexDirection: 'row' },
+          ]}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          testID="history-filters"
+        >
           {FILTERS.map((value) => (
             <Chip
               key={value}
-              label={t(
-                value === 'all'
-                  ? 'main_flow.history.filters.all'
-                  : `main_flow.history.filters.${value}`,
-              )}
+              label={t(`main_flow.history.filters.${value}`)}
               onPress={() => {
                 setFilter(value);
               }}
@@ -78,38 +95,62 @@ function HistoryScreen({ data = auditGroups }: Properties) {
               testID={`history-filter-${value}`}
             />
           ))}
-        </View>
+        </ScrollView>
 
-        {groups.length === 0 ? (
+        {groups ? (
+          groups.length === 0 ? (
+            <EmptyState
+              description={t('main_flow.empty.historyBody')}
+              illustration={
+                <AssetByVariant
+                  accessible={false}
+                  path="calm-timeline"
+                  resizeMode="contain"
+                  style={{ height: EMPTY_HEIGHT, width: EMPTY_WIDTH }}
+                />
+              }
+              title={t('main_flow.empty.historyTitle')}
+            />
+          ) : (
+            groups.map((group) => (
+              <View key={group.id} style={gutters.gap_4}>
+                <SectionHeader title={group.label} />
+                <Card style={{ gap: 0, padding: 16 }}>
+                  {group.entries.map((entry, index) => (
+                    <AuditLogRow
+                      action={entry.action}
+                      actor={entry.actor}
+                      connectsToNext={index < group.entries.length - 1}
+                      key={entry.id}
+                      time={entry.time}
+                      title={entry.title}
+                    />
+                  ))}
+                </Card>
+              </View>
+            ))
+          )
+        ) : query.isError ? (
           <EmptyState
-            description={t('main_flow.empty.historyBody')}
-            illustration={
-              <AssetByVariant
-                accessible={false}
-                path="calm-timeline"
-                resizeMode="contain"
-                style={{ height: EMPTY_HEIGHT, width: EMPTY_WIDTH }}
+            action={
+              <Button
+                fullWidth
+                label={t('main_flow.history.retry')}
+                onPress={refresh}
+                shape="pill"
+                variant="primary"
               />
             }
-            title={t('main_flow.empty.historyTitle')}
+            description={t('main_flow.history.loadErrorBody')}
+            icon="wifi-off"
+            title={t('main_flow.history.loadErrorTitle')}
           />
         ) : (
-          groups.map((group) => (
-            <View key={group.id} style={gutters.gap_4}>
-              <SectionHeader
-                title={t(`main_flow.history.groups.${group.id}`)}
-              />
-              <Card style={{ gap: 0, padding: 16 }}>
-                {group.entries.map((entry, index) => (
-                  <AuditLogRow
-                    connectsToNext={index < group.entries.length - 1}
-                    entry={entry}
-                    key={entry.id}
-                  />
-                ))}
-              </Card>
-            </View>
-          ))
+          <View style={gutters.gap_12} testID="history-loading">
+            {SKELETON_ROWS.map((row) => (
+              <Skeleton height={SKELETON_ROW_HEIGHT} key={row} loading />
+            ))}
+          </View>
         )}
 
         <View style={{ flexGrow: 1 }} />

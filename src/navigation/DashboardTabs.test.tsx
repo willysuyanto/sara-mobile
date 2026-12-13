@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityServices } from '@/hooks/domain/activity/activityService';
 import { useSession } from '@/hooks/domain/auth/session';
 import { DashboardServices } from '@/hooks/domain/dashboard/dashboardService';
+import { HistoryServices } from '@/hooks/domain/history/historyService';
 import { Paths } from '@/navigation/paths';
 import type { RootStackParamList } from '@/navigation/types';
 
@@ -29,6 +30,10 @@ jest.mock('@/hooks/domain/dashboard/dashboardService', () => ({
 
 jest.mock('@/hooks/domain/activity/activityService', () => ({
   ActivityServices: { list: jest.fn() },
+}));
+
+jest.mock('@/hooks/domain/history/historyService', () => ({
+  HistoryServices: { timeline: jest.fn() },
 }));
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -57,6 +62,7 @@ const renderTabs = () =>
 describe('DashboardTabs', () => {
   beforeEach(() => {
     jest.mocked(ActivityServices.list).mockResolvedValue([]);
+    jest.mocked(HistoryServices.timeline).mockResolvedValue([]);
     overview.mockResolvedValue(dashboardOverviewFixture);
     useSession.setState({
       session: {
@@ -168,7 +174,7 @@ describe('DashboardTabs', () => {
     expect(await screen.findByText('Belum ada aktivitas')).toBeOnTheScreen();
   });
 
-  it('opens the history timeline from the Riwayat tab', () => {
+  it('opens the history timeline from the Riwayat tab', async () => {
     renderTabs();
 
     fireEvent.press(screen.getByRole('tab', { name: 'Riwayat' }));
@@ -177,7 +183,7 @@ describe('DashboardTabs', () => {
       screen.getByRole('tab', { name: 'Riwayat', selected: true }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('Jejak audit perubahan jadwal oleh kamu & SARA'),
+      await screen.findByText('Jejak audit perubahan jadwal oleh kamu & SARA'),
     ).toBeOnTheScreen();
   });
 });

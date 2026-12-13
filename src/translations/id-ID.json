@@ -581,7 +581,9 @@
       },
       "history": {
         "actions": {
+          "cancelled": "Dibatalkan",
           "completed": "Selesai",
+          "deleted": "Dihapus",
           "reminder": "Pengingat",
           "rescheduled": "Digeser",
           "scheduled": "Dijadwalkan"
@@ -590,37 +592,18 @@
           "sara": "Agen SARA",
           "user": "Kamu"
         },
-        "entries": {
-          "algorithms": {
-            "detail": "Disusun dari chat · Kam 19.00 · Pengingat 30 mnt",
-            "time": "09.45",
-            "title": "Belajar algoritma"
-          },
-          "design": {
-            "detail": "Dipindah 13.00 → 14.30 (hindari bentrok)",
-            "time": "08.20",
-            "title": "Review desain bersama tim"
-          },
-          "meeting": {
-            "detail": "Pengingat diubah 15 mnt → 45 mnt sebelum",
-            "time": "19.30",
-            "title": "Meeting kelompok"
-          },
-          "review": {
-            "detail": "Ditandai selesai secara manual oleh kamu",
-            "time": "09.12",
-            "title": "Review materi APPL"
-          }
-        },
         "filters": {
-          "all": "Semua (4)",
-          "sara": "Agen SARA (2)",
-          "user": "Kamu (2)"
+          "all": "Semua",
+          "sara": "SARA",
+          "user": "Kamu"
         },
         "groups": {
-          "today": "Hari ini · 7 Okt",
-          "yesterday": "Kemarin · 6 Okt"
+          "today": "Hari ini",
+          "yesterday": "Kemarin"
         },
+        "loadErrorBody": "Periksa koneksi lalu coba lagi.",
+        "loadErrorTitle": "Riwayat belum bisa dimuat",
+        "retry": "Coba lagi",
         "summary": "Jejak audit perubahan jadwal oleh kamu & SARA",
         "title": "Riwayat"
       },

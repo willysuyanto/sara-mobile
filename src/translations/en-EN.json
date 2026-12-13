@@ -584,7 +584,9 @@
       },
       "history": {
         "actions": {
+          "cancelled": "Cancelled",
           "completed": "Completed",
+          "deleted": "Deleted",
           "reminder": "Reminder",
           "rescheduled": "Moved",
           "scheduled": "Scheduled"
@@ -593,37 +595,18 @@
           "sara": "SARA agent",
           "user": "You"
         },
-        "entries": {
-          "algorithms": {
-            "detail": "Created from chat · Thu 19.00 · 30 min reminder",
-            "time": "09.45",
-            "title": "Learn algorithms"
-          },
-          "design": {
-            "detail": "Moved 13.00 → 14.30 (conflict avoided)",
-            "time": "08.20",
-            "title": "Review design with the team"
-          },
-          "meeting": {
-            "detail": "Reminder changed 15 min → 45 min before",
-            "time": "19.30",
-            "title": "Group meeting"
-          },
-          "review": {
-            "detail": "Marked complete manually by you",
-            "time": "09.12",
-            "title": "Review APPL materials"
-          }
-        },
         "filters": {
-          "all": "All (4)",
-          "sara": "SARA agent (2)",
-          "user": "You (2)"
+          "all": "All",
+          "sara": "SARA",
+          "user": "You"
         },
         "groups": {
-          "today": "Today · 7 Oct",
-          "yesterday": "Yesterday · 6 Oct"
+          "today": "Today",
+          "yesterday": "Yesterday"
         },
+        "loadErrorBody": "Check your connection and try again.",
+        "loadErrorTitle": "History could not load",
+        "retry": "Try again",
         "summary": "Audit trail of schedule changes by you & SARA",
         "title": "History"
       },
