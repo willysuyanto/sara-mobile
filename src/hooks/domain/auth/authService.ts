@@ -65,7 +65,8 @@ export type AuthRequestOptions = {
   body?: ArrayBuffer;
   contentType?: string;
   json?: unknown;
-  method: 'delete' | 'get' | 'patch' | 'post';
+  method: 'delete' | 'get' | 'patch' | 'post' | 'put';
+  responseType?: 'blob';
   searchParams?: Record<string, number | string>;
   signal?: AbortSignal;
   timeout?: number;
@@ -125,9 +126,11 @@ export async function authRequest(path: string, options: AuthRequestOptions) {
             },
           }),
     });
-    return response.status === NO_CONTENT_STATUS
-      ? undefined
-      : await response.json();
+    return options.responseType === 'blob'
+      ? await response.blob()
+      : response.status === NO_CONTENT_STATUS
+        ? undefined
+        : await response.json();
   } catch (error) {
     throw await toAuthApiError(error);
   }

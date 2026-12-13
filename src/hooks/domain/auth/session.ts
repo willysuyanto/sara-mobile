@@ -46,6 +46,11 @@ let activeTokens: ActiveTokens | undefined;
 let pendingRefresh: Promise<SessionTokens> | undefined;
 let pendingSignOut: Promise<void> | undefined;
 
+export async function expireAfterPasswordChange() {
+  await pendingRefresh?.catch(() => undefined);
+  await expireSession();
+}
+
 export async function expireSession() {
   await removeToken();
   clearActiveTokens();
@@ -76,7 +81,13 @@ export async function requestWithAuth(
   try {
     return await authRequest(path, { ...options, token: current.token });
   } catch (error) {
-    if (isSigningOut() || !isUnauthorized(error)) {
+    if (
+      isSigningOut() ||
+      !isUnauthorized(error) ||
+      (path === 'auth/change-password' &&
+        error instanceof AuthApiError &&
+        error.code === 'INVALID_CREDENTIALS')
+    ) {
       throw error;
     }
 
@@ -96,7 +107,14 @@ export async function requestWithAuth(
         token: refreshed.token,
       });
     } catch (retryError) {
-      if (isUnauthorized(retryError)) {
+      if (
+        isUnauthorized(retryError) &&
+        !(
+          path === 'auth/change-password' &&
+          retryError instanceof AuthApiError &&
+          retryError.code === 'INVALID_CREDENTIALS'
+        )
+      ) {
         await expireSession();
       }
       throw retryError;

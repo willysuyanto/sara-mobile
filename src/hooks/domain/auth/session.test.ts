@@ -60,6 +60,18 @@ const credentials: UserCredentials = {
 const UNAUTHORIZED = 401;
 const USER_NOT_FOUND = 404;
 
+it('keeps the session when the current password is rejected', async () => {
+  await saveSession(session);
+  const failure = new AuthApiError(UNAUTHORIZED, 'Invalid credentials', {
+    code: 'INVALID_CREDENTIALS',
+  });
+  jest.spyOn(AuthApi, 'authRequest').mockRejectedValueOnce(failure);
+  await expect(
+    requestWithAuth('auth/change-password', { method: 'post' }),
+  ).rejects.toBe(failure);
+  expect(useSession.getState().session.status).toBe('signedIn');
+});
+
 function storedTokens(password: string) {
   return JSON.parse(password) as {
     tokens: typeof tokens;

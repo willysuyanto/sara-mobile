@@ -1,3 +1,5 @@
+import type { ImageSourcePropType } from 'react-native';
+
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -10,6 +12,7 @@ type Properties = {
   readonly initials: string;
   readonly name: string;
   readonly onEdit?: () => void;
+  readonly source?: ImageSourcePropType;
 };
 
 function ProfileCard({
@@ -17,6 +20,7 @@ function ProfileCard({
   initials,
   name,
   onEdit = undefined,
+  source = undefined,
 }: Properties) {
   const { t } = useTranslation();
   const { borders, colors, gutters, layout } = useTheme();
@@ -51,7 +55,7 @@ function ProfileCard({
         }}
       />
 
-      <Avatar initials={initials} size="lg" />
+      <Avatar initials={initials} size="lg" source={source} />
 
       <View style={[layout.flex_1, gutters.gap_4]}>
         <Text variant="heading4">{name}</Text>

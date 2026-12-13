@@ -90,8 +90,11 @@ OTP at login.
 
 ## Remaining account features
 
-Change password, profile editing/photos, logout-all, session listing, and individual
-session revocation are documented by the API but not implemented in the app.
+The settings flow supports profile reads and updates, profile photo reads and
+uploads, password changes, and active session listing. Logout-all, photo deletion,
+and individual session revocation remain unimplemented. Profile and photo calls
+are covered by client-side checks; native media handling and the deployed backend
+still require device verification.
 
 ## 5. Register/verify copy
 

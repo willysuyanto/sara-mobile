@@ -83,6 +83,9 @@ export const authUserSchema = z.object({
 
 export const meUserSchema = authUserSchema.extend({
   emailVerified: z.boolean(),
+  phoneNumber: z.string().nullable().optional(),
+  photoPath: z.string().nullable().optional(),
+  photoUpdatedAt: z.string().nullable().optional(),
 });
 
 export const tokenSchema = z.string().regex(TOKEN_PATTERN, 'common_error');
