@@ -9,13 +9,16 @@ import { Paths } from '@/navigation/paths';
 import { dashboardOverviewFixture } from '@/tests/fixtures/dashboardOverview';
 import TestAppWrapper, { testQueryClient } from '@/tests/TestAppWrapper';
 
-import Dashboard from './Dashboard';
+import Dashboard, { greetingAt } from './Dashboard';
 
 jest.mock('@/hooks/domain/dashboard/dashboardService', () => ({
   DashboardServices: { overview: jest.fn() },
 }));
 
 const overview = jest.mocked(DashboardServices.overview);
+const MIDDAY_HOUR = 11;
+const AFTERNOON_HOUR = 15;
+const NIGHT_HOUR = 18;
 const EMPTY_OVERVIEW = {
   ...dashboardOverviewFixture,
   upcomingActivities: [],
@@ -102,6 +105,25 @@ describe('Dashboard screen', () => {
     );
 
     expect(navigation.navigate).toHaveBeenCalledWith(Paths.Sara);
+  });
+
+  it('opens notifications and displays the server unread count', () => {
+    const navigation = createNavigation();
+    renderDashboard(navigation, dashboardOverviewFixture);
+    fireEvent.press(screen.getByRole('button', { name: 'Notifikasi' }));
+    expect(navigation.navigate).toHaveBeenCalledWith(Paths.Notifications);
+    expect(screen.getByText('2')).toBeOnTheScreen();
+  });
+
+  it('selects greetings and icons at the local-time boundaries', () => {
+    expect(greetingAt(4)).toEqual({ icon: 'moon', key: 'night' });
+    expect(greetingAt(5)).toEqual({ icon: 'sun', key: 'morning' });
+    expect(greetingAt(MIDDAY_HOUR)).toEqual({ icon: 'sun', key: 'midday' });
+    expect(greetingAt(AFTERNOON_HOUR)).toEqual({
+      icon: 'sunset',
+      key: 'afternoon',
+    });
+    expect(greetingAt(NIGHT_HOUR)).toEqual({ icon: 'moon', key: 'night' });
   });
 
   it('opens the matching activity detail when an upcoming card is pressed', () => {

@@ -1,5 +1,32 @@
 {
   "saramobile": {
+    "notifications": {
+      "activityUnavailable": "This activity is no longer available.",
+      "all": "All",
+      "allCount": "All ({{count}})",
+      "empty": "No notifications yet.",
+      "foreground": "You have a new reminder.",
+      "greeting": {
+        "afternoon": "Good afternoon",
+        "midday": "Good afternoon",
+        "morning": "Good morning",
+        "night": "Good evening"
+      },
+      "markAll": "Mark all read",
+      "more": "Load more",
+      "pushRegistrationError": "Notifications could not be connected. Tap to retry.",
+      "readError": "Couldn't mark the notification as read. Try again.",
+      "reminder": "Reminder",
+      "reminderAt": "{{date}} · {{time}}",
+      "retry": "Try again",
+      "title": "Notifications",
+      "unread": "Unread",
+      "unreadCount_one": "{{count}} unread",
+      "unreadCount_other": "{{count}} unread",
+      "unreadFilter": "Unread ({{count}})",
+      "yesterday": "Yesterday",
+      "today": "Today"
+    },
     "common_appName": {
       "full": "SARA Mobile",
       "initials": "SM",
@@ -35,13 +62,22 @@
       "heading": "One place for\nall your plans.",
       "intro": "Manage activities your way.",
       "items": {
-        "algorithms": { "time": "10:00 · Oct 8", "title": "Study algorithms" },
-        "meeting": { "time": "13:00", "title": "Group meeting" },
+        "algorithms": {
+          "time": "10:00 · Oct 8",
+          "title": "Study algorithms"
+        },
+        "meeting": {
+          "time": "13:00",
+          "title": "Group meeting"
+        },
         "network": {
           "time": "16:00",
           "title": "Work on the networking assignment"
         },
-        "report": { "time": "15:00 · Oct 9", "title": "Submit the report" }
+        "report": {
+          "time": "15:00 · Oct 9",
+          "title": "Submit the report"
+        }
       },
       "today": "Today",
       "todayDate": "Oct 7",
@@ -207,6 +243,20 @@
       "signOutTitle": "Sign out?"
     },
     "planning": {
+      "conversations": {
+        "empty": "No conversations found.",
+        "historyLimited": "This conversation may have more messages than can be shown. Recent messages may be missing.",
+        "label": "Conversations",
+        "more": "Load more",
+        "new": "New conversation",
+        "pendingOther": "A previous request from another conversation needs to be retried before you can send a message here.",
+        "reviewNotice": "The reviewed text is sent as a message without the attachment. Shorten it to 500 characters if needed.",
+        "search": "Search conversations with SARA...",
+        "searchHint": "Search covers conversations loaded on this device.",
+        "title": "Conversations",
+        "today": "Today",
+        "yesterday": "Yesterday"
+      },
       "api": {
         "advisory": "This slot is advisory. Availability and reminders are checked again when you press Save.",
         "batch": "Multiple activities",
@@ -219,7 +269,7 @@
         "errorTitle": "Planning request did not finish",
         "expiredBadge": "INACTIVE DRAFT",
         "extracting": "SARA is reading the attachment or transcribing the recording...",
-        "intro": "Write a complete Indonesian command, for example: Jadwalkan belajar algoritma besok pukul 19.00. You will review the draft before saving.",
+        "intro": "Tell SARA about your plans in Indonesian. Review the draft and press Save when it is ready.",
         "leaveBody": "Leave this conversation? Unsent text and local attachments will be discarded. Server drafts do not become activities until confirmed.",
         "limitationTitle": "API support is not available yet",
         "limitations": {
@@ -237,7 +287,7 @@
         },
         "remindAtStart": "Reminder at activity start",
         "retryAt": "Try again after {{time}}. Requests are not retried automatically.",
-        "reviewHelp": "Review the extracted/transcribed text and make it a complete Indonesian command. For a list, start with 'Buat jadwal:' and separate activities with new lines. Do not guess missing dates.",
+        "reviewHelp": "Review and edit the extracted text before sending. Do not add dates that were not supplied.",
         "reviewLength": "{{count}} / {{maximum}} characters for this mode",
         "reviewTitle": "Review text before planning",
         "saved": "Your activity was saved to your schedule.",
@@ -319,7 +369,7 @@
         "friday": "Friday, 9 Oct 2026",
         "monday": "Monday, 12 Oct 2026"
       },
-      "draftHint": "Or reply in chat to change / confirm",
+      "draftHint": "Ask SARA for changes, then press Save.",
       "draftsFound_one": "{{count}} DRAFT FOUND",
       "draftsFound_other": "{{count}} DRAFTS FOUND",
       "errorBody": "Your message was not sent because the connection was interrupted. Try again or create an activity manually.",
@@ -337,7 +387,7 @@
         "draft": {
           "user": "At 10.00 WIB, remind me 15 minutes before. Focus on graph & greedy algorithms.",
           "assistant": "Ready! Here is the draft. Press Save on the card or reply in chat to change / confirm.",
-          "placeholder": "Reply 'Okay' to save or ask for a change..."
+          "placeholder": "Ask for a change or reply to SARA..."
         },
         "revised": {
           "user": "Move it to 19.00 and remind me 30 minutes before",
@@ -659,6 +709,42 @@
       "title": "Oops! Something went wrong.",
       "description": "We are sorry for the inconvenience. Please try again later.",
       "cta": "Reload the screen"
+    },
+    "settingsFlow": {
+      "editProfile": "Edit profile",
+      "save": "Save changes",
+      "changePhoto": "Change profile photo",
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone number",
+      "security": "Account security",
+      "accountSecurity": "Account security",
+      "securityDescription": "Review your account security and sessions.",
+      "passwordDetail": "Update your password",
+      "changePassword": "Change password",
+      "recoveryEmail": "Recovery email",
+      "activeSessions": "Active sessions",
+      "sessionsUnavailable": "Session details are unavailable.",
+      "securityTip": "Update your password regularly to keep your account secure.",
+      "updatePassword": "Update password",
+      "passwordIntro": "Use a strong password that is different from those used for other services.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "ruleLength": "At least 8 characters",
+      "ruleCharacters": "Contains letters and numbers",
+      "ruleDifferent": "Different from your current password",
+      "loading": "Loading?",
+      "retry": "Try again",
+      "requestError": "Something went wrong. Please try again.",
+      "passwordError": "The current password is incorrect.",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "phoneError": "Use an international number, for example +628123456789.",
+      "photoError": "Choose a JPEG or PNG up to 2 MB and 4096 pixels per side.",
+      "unknownDevice": "Unknown device",
+      "currentSession": "This device ? Active now",
+      "noSessions": "No active sessions found."
     }
   }
 }

@@ -2,11 +2,15 @@ import {
   getInitialNotification,
   getMessaging,
   getToken,
+  isDeviceRegisteredForRemoteMessages,
   onMessage,
   onNotificationOpenedApp,
+  onTokenRefresh,
+  registerDeviceForRemoteMessages,
   type RemoteMessage,
   setBackgroundMessageHandler,
 } from '@react-native-firebase/messaging';
+import { Platform } from 'react-native';
 import {
   checkNotifications,
   requestNotifications,
@@ -48,7 +52,19 @@ export async function requestUserPermission(): Promise<boolean> {
 
 /** Returns the FCM registration token used to target this device. */
 export async function getFCMToken(): Promise<string> {
+  if (
+    Platform.OS === 'ios' &&
+    !isDeviceRegisteredForRemoteMessages(messaging)
+  ) {
+    await registerDeviceForRemoteMessages(messaging);
+  }
   return getToken(messaging);
+}
+
+export function onFCMTokenRefresh(
+  listener: (token: string) => void,
+): () => void {
+  return onTokenRefresh(messaging, listener);
 }
 
 /** Listens for messages received while the app is in the foreground. */

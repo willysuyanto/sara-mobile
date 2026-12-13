@@ -1,4 +1,7 @@
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  createNavigationContainerRef,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,24 +16,33 @@ import { ToastHost } from '@/components/organisms';
 import {
   ActivityDetail,
   ActivityEditor,
+  ChangePasswordScreen,
+  EditProfileScreen,
   ForgotPassword,
   Landing,
   Login,
+  NotificationsScreen,
   PlannerChatScreen,
+  PlannerConversationsScreen,
   PlannerPreviewScreen,
   Register,
+  SecurityScreen,
   Splashscreen,
   VerifyEmail,
 } from '@/screens';
 
+import { usePushCoordinator } from '@/services/usePushCoordinator';
+
 const SPLASH_MIN_DURATION = 750;
 
 const Stack = createStackNavigator<RootStackParamList>();
+const navigationReference = createNavigationContainerRef<RootStackParamList>();
 
 function ApplicationNavigator() {
   const { navigationTheme, variant } = useTheme();
   const session = useSession((state) => state.session);
   const [splashElapsed, setSplashElapsed] = useState(false);
+  const onNavigationReady = usePushCoordinator(navigationReference);
 
   useEffect(() => {
     void restoreSession();
@@ -64,7 +76,11 @@ function ApplicationNavigator() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={navigationTheme}>
+      <NavigationContainer
+        onReady={onNavigationReady}
+        ref={navigationReference}
+        theme={navigationTheme}
+      >
         <Stack.Navigator
           initialRouteName={
             session.status === 'signedIn'
@@ -80,6 +96,19 @@ function ApplicationNavigator() {
             <>
               <Stack.Screen component={DashboardTabs} name={Paths.Dashboard} />
               <Stack.Screen
+                component={NotificationsScreen}
+                name={Paths.Notifications}
+              />
+              <Stack.Screen
+                component={EditProfileScreen}
+                name={Paths.EditProfile}
+              />
+              <Stack.Screen component={SecurityScreen} name={Paths.Security} />
+              <Stack.Screen
+                component={ChangePasswordScreen}
+                name={Paths.ChangePassword}
+              />
+              <Stack.Screen
                 component={ActivityEditor}
                 name={Paths.ActivityCreate}
               />
@@ -94,6 +123,10 @@ function ApplicationNavigator() {
               <Stack.Screen
                 component={PlannerChatScreen}
                 name={Paths.PlannerChat}
+              />
+              <Stack.Screen
+                component={PlannerConversationsScreen}
+                name={Paths.PlannerConversations}
               />
               {__DEV__ ? (
                 <Stack.Screen

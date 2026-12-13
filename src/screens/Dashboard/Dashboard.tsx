@@ -3,8 +3,15 @@ import type { CompositeScreenProps } from '@react-navigation/native';
 import type { TFunction } from 'i18next';
 
 import { Lucide } from '@react-native-vector-icons/lucide/static';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import {
+  AppState,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 
 import { useDashboard } from '@/hooks';
 import { useSession } from '@/hooks/domain/auth/session';
@@ -16,7 +23,7 @@ import { Paths } from '@/navigation/paths';
 import type { RootScreenProps, RootTabParamList } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-import { Avatar, Button, Skeleton, Text } from '@/components/atoms';
+import { Button, Skeleton, Text } from '@/components/atoms';
 import {
   BrandHeader,
   EmptyState,
@@ -51,12 +58,29 @@ const SKELETON_RHYTHM_HEIGHT = 220;
 const MILLISECONDS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
+const MORNING_START = 5;
+const MIDDAY_START = 11;
+const AFTERNOON_START = 15;
+const NIGHT_START = 18;
+const NOTIFICATION_BUTTON_SIZE = 44;
+const BADGE_SIZE = 18;
+const BADGE_MAXIMUM = 99;
 
 type DashboardView = {
   readonly dateLabel: string;
   readonly rhythm: WeeklyRhythm;
   readonly upcoming: readonly UpcomingItem[];
 };
+
+export function greetingAt(hour: number) {
+  if (hour >= MORNING_START && hour < MIDDAY_START)
+    return { icon: 'sun' as const, key: 'morning' as const };
+  if (hour >= MIDDAY_START && hour < AFTERNOON_START)
+    return { icon: 'sun' as const, key: 'midday' as const };
+  if (hour >= AFTERNOON_START && hour < NIGHT_START)
+    return { icon: 'sunset' as const, key: 'afternoon' as const };
+  return { icon: 'moon' as const, key: 'night' as const };
+}
 
 function buildDashboardView(
   overview: DashboardOverview,
@@ -117,24 +141,40 @@ function buildUpcomingItem(
 
 function Dashboard({ data: injectedData = undefined, navigation }: Properties) {
   const { i18n, t } = useTranslation();
-  const { backgrounds, colors, gutters, layout } = useTheme();
+  const { backgrounds, borders, colors, gutters, layout } = useTheme();
+  const [now, setNow] = useState(() => new Date());
   const timeZone = getDeviceTimeZone();
   const { useOverviewQuery } = useDashboard();
   const query = useOverviewQuery(timeZone, injectedData === undefined);
-  const overview = injectedData ?? query.data;
+  const { data, isError, isRefetching, refetch } = query;
+  const overview = injectedData ?? data;
   const user = useSession(({ session }) =>
     session.status === 'signedIn' ? session.user : undefined,
   );
   const name = user?.name ?? t('main_flow.settings.profileFallbackName');
-  const initials = name.slice(0, 1).toUpperCase();
+  const greeting = greetingAt(now.getHours());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, MILLISECONDS_PER_MINUTE);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setNow(new Date());
+        void refetch();
+      }
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [refetch]);
   const view = overview
-    ? buildDashboardView(overview, i18n.language, new Date(), t)
+    ? buildDashboardView(overview, i18n.language, now, t)
     : undefined;
-  const dateLabel =
-    view?.dateLabel ?? formatLongDate(new Date(), i18n.language);
+  const dateLabel = view?.dateLabel ?? formatLongDate(now, i18n.language);
 
   const refresh = () => {
-    void query.refetch();
+    void refetch();
   };
 
   return (
@@ -149,12 +189,62 @@ function Dashboard({ data: injectedData = undefined, navigation }: Properties) {
           { gap: 24 },
         ]}
         refreshControl={
-          <RefreshControl onRefresh={refresh} refreshing={query.isRefetching} />
+          <RefreshControl onRefresh={refresh} refreshing={isRefetching} />
         }
         showsVerticalScrollIndicator={false}
       >
         <View style={gutters.paddingHorizontal_24}>
-          <BrandHeader trailing={<Avatar initials={initials} />} />
+          <BrandHeader
+            trailing={
+              <Pressable
+                accessibilityLabel={t('notifications.title')}
+                accessibilityRole="button"
+                onPress={() => {
+                  navigation.navigate(Paths.Notifications);
+                }}
+                style={[
+                  layout.itemsCenter,
+                  layout.justifyCenter,
+                  borders.rounded_1000,
+                  {
+                    backgroundColor: colors.bgSubtle,
+                    height: NOTIFICATION_BUTTON_SIZE,
+                    width: NOTIFICATION_BUTTON_SIZE,
+                  },
+                ]}
+              >
+                <Lucide
+                  accessible={false}
+                  color={colors.textPrimary}
+                  name="bell"
+                  size={SUN_ICON_SIZE}
+                />
+                {overview && overview.unreadNotificationCount > 0 ? (
+                  <View
+                    style={[
+                      layout.itemsCenter,
+                      layout.justifyCenter,
+                      borders.rounded_1000,
+                      {
+                        backgroundColor: colors.statusDanger,
+                        minHeight: BADGE_SIZE,
+                        minWidth: BADGE_SIZE,
+                        position: 'absolute',
+                        right: -1,
+                        top: -1,
+                      },
+                    ]}
+                  >
+                    <Text color="textOnDanger" variant="captionStrong">
+                      {overview.unreadNotificationCount > BADGE_MAXIMUM
+                        ? '99+'
+                        : overview.unreadNotificationCount}
+                    </Text>
+                  </View>
+                ) : undefined}
+              </Pressable>
+            }
+          />
         </View>
 
         <View style={[gutters.paddingHorizontal_24, gutters.gap_4]}>
@@ -162,11 +252,11 @@ function Dashboard({ data: injectedData = undefined, navigation }: Properties) {
             <Lucide
               accessible={false}
               color={colors.actionPrimary}
-              name="sun"
+              name={greeting.icon}
               size={SUN_ICON_SIZE}
             />
             <Text color="textSupporting" variant="bodySmall">
-              {t('main_flow.dashboard.greeting')} · {dateLabel}
+              {t(`notifications.greeting.${greeting.key}`)} · {dateLabel}
             </Text>
           </View>
           <Text accessibilityRole="header" variant="heading2">
@@ -225,7 +315,7 @@ function Dashboard({ data: injectedData = undefined, navigation }: Properties) {
               </Text>
             </View>
           </>
-        ) : query.isError ? (
+        ) : isError ? (
           <View style={gutters.paddingHorizontal_24}>
             <EmptyState
               action={

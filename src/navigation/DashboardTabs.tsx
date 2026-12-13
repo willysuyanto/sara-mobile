@@ -1,13 +1,15 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { StackNavigationProp } from '@react-navigation/stack';
 
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
 import { signOut } from '@/hooks/domain/auth/session';
 import { Paths } from '@/navigation/paths';
-import type { RootTabParamList } from '@/navigation/types';
+import type { RootStackParamList, RootTabParamList } from '@/navigation/types';
 
 import { BottomNavigation } from '@/components/organisms';
 import {
@@ -17,6 +19,12 @@ import {
   PlannerScreen,
   SettingScreen,
 } from '@/screens';
+
+import {
+  reconcilePushRegistration,
+  resumePushRegistration,
+  unregisterPushDevice,
+} from '@/services/pushRegistration';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
@@ -29,14 +37,21 @@ function renderTabBar(props: BottomTabBarProps) {
  * dashboard.
  */
 function DashboardTabs() {
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
 
   const logout = useMutation({
-    mutationFn: () =>
-      signOut(() => {
+    mutationFn: async () => {
+      await unregisterPushDevice().catch(() => undefined);
+      return signOut(() => {
         queryClient.clear();
-      }),
+      }).catch((error: unknown) => {
+        resumePushRegistration();
+        void reconcilePushRegistration();
+        throw error;
+      });
+    },
     onError: () => {
       Alert.alert(t('common_auth.signOutError'));
     },
@@ -71,6 +86,12 @@ function DashboardTabs() {
         {() => (
           <SettingScreen
             isSigningOut={logout.isPending}
+            onEditProfile={() => {
+              navigation.navigate(Paths.EditProfile);
+            }}
+            onSecurity={() => {
+              navigation.navigate(Paths.Security);
+            }}
             onSignOut={() => {
               logout.mutate();
             }}

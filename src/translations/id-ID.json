@@ -1,5 +1,32 @@
 {
   "saramobile": {
+    "notifications": {
+      "activityUnavailable": "Aktivitas ini tidak lagi tersedia.",
+      "all": "Semua",
+      "allCount": "Semua ({{count}})",
+      "empty": "Belum ada notifikasi.",
+      "foreground": "Kamu memiliki pengingat baru.",
+      "greeting": {
+        "afternoon": "Selamat sore",
+        "midday": "Selamat siang",
+        "morning": "Selamat pagi",
+        "night": "Selamat malam"
+      },
+      "markAll": "Tandai semua dibaca",
+      "more": "Muat lagi",
+      "pushRegistrationError": "Notifikasi belum terhubung. Ketuk untuk mencoba lagi.",
+      "readError": "Notifikasi belum dapat ditandai dibaca. Coba lagi.",
+      "reminder": "Pengingat",
+      "reminderAt": "{{date}} · {{time}}",
+      "retry": "Coba lagi",
+      "title": "Notifikasi",
+      "unread": "Belum dibaca",
+      "unreadCount_one": "{{count}} belum dibaca",
+      "unreadCount_other": "{{count}} belum dibaca",
+      "unreadFilter": "Belum dibaca ({{count}})",
+      "yesterday": "Kemarin",
+      "today": "Hari ini"
+    },
     "common_appName": {
       "full": "SARA Mobile",
       "initials": "SM",
@@ -35,10 +62,22 @@
       "heading": "Satu tempat untuk\nsemua rencanamu.",
       "intro": "Kelola Aktivitas dengan caramu sendiri.",
       "items": {
-        "algorithms": { "time": "10.00 · 8 Okt", "title": "Belajar algoritma" },
-        "meeting": { "time": "13.00", "title": "Meeting kelompok" },
-        "network": { "time": "16.00", "title": "Kerjakan tugas jaringan" },
-        "report": { "time": "15.00 · 9 Okt", "title": "Submit laporan" }
+        "algorithms": {
+          "time": "10.00 · 8 Okt",
+          "title": "Belajar algoritma"
+        },
+        "meeting": {
+          "time": "13.00",
+          "title": "Meeting kelompok"
+        },
+        "network": {
+          "time": "16.00",
+          "title": "Kerjakan tugas jaringan"
+        },
+        "report": {
+          "time": "15.00 · 9 Okt",
+          "title": "Submit laporan"
+        }
       },
       "today": "Hari ini",
       "todayDate": "7 Okt",
@@ -204,6 +243,20 @@
       "signOutTitle": "Keluar dari akun?"
     },
     "planning": {
+      "conversations": {
+        "empty": "Tidak ada percakapan ditemukan.",
+        "historyLimited": "Percakapan ini mungkin memiliki pesan yang tidak ditampilkan. Pesan terbaru mungkin tidak terlihat.",
+        "label": "Percakapan",
+        "more": "Muat lagi",
+        "new": "Percakapan baru",
+        "pendingOther": "Permintaan sebelumnya dari percakapan lain perlu dicoba lagi sebelum kamu dapat mengirim pesan di sini.",
+        "reviewNotice": "Teks yang ditinjau dikirim sebagai pesan tanpa lampiran. Persingkat hingga 500 karakter jika diperlukan.",
+        "search": "Cari percakapan dengan SARA...",
+        "searchHint": "Pencarian hanya mencakup percakapan yang telah dimuat.",
+        "title": "Daftar Percakapan",
+        "today": "Hari ini",
+        "yesterday": "Kemarin"
+      },
       "api": {
         "advisory": "Slot ini saran sementara. Ketersediaan dan pengingat diperiksa lagi saat kamu menekan Simpan.",
         "batch": "Beberapa aktivitas",
@@ -216,7 +269,7 @@
         "errorTitle": "Rencana belum selesai diproses",
         "expiredBadge": "DRAF TIDAK AKTIF",
         "extracting": "SARA sedang membaca lampiran atau mentranskripsi rekaman...",
-        "intro": "Tulis perintah lengkap, misalnya: Jadwalkan belajar algoritma besok pukul 19.00. Kamu akan meninjau draf sebelum menyimpan.",
+        "intro": "Ceritakan rencanamu kepada SARA. Tinjau draf lalu tekan Simpan saat sudah sesuai.",
         "leaveBody": "Tinggalkan percakapan? Pesan yang belum dikirim dan lampiran lokal akan dibuang. Draf yang diterima server belum menjadi aktivitas sampai dikonfirmasi.",
         "limitationTitle": "Dukungan API belum tersedia",
         "limitations": {
@@ -234,7 +287,7 @@
         },
         "remindAtStart": "Pengingat saat aktivitas dimulai",
         "retryAt": "Coba lagi setelah {{time}}. Tidak ada pengiriman ulang otomatis.",
-        "reviewHelp": "Periksa hasil ekstraksi/transkripsi dan ubah menjadi perintah Indonesia yang lengkap. Untuk daftar, awali dengan 'Buat jadwal:' lalu pisahkan aktivitas dengan baris baru. Jangan menebak tanggal yang tidak ada.",
+        "reviewHelp": "Periksa dan ubah hasil ekstraksi sebelum mengirim. Jangan menambahkan tanggal yang tidak tersedia.",
         "reviewLength": "{{count}} / {{maximum}} karakter untuk mode ini",
         "reviewTitle": "Tinjau teks sebelum merencanakan",
         "saved": "Aktivitas berhasil disimpan ke jadwalmu.",
@@ -316,7 +369,7 @@
         "friday": "Jumat, 9 Okt 2026",
         "monday": "Senin, 12 Okt 2026"
       },
-      "draftHint": "Atau balas di chat untuk ubah / konfirmasi",
+      "draftHint": "Minta perubahan lewat chat, lalu tekan Simpan.",
       "draftsFound_one": "{{count}} DRAF DITEMUKAN",
       "draftsFound_other": "{{count}} DRAF DITEMUKAN",
       "errorBody": "Pesanmu belum terkirim karena koneksi terputus. Coba kirim ulang atau buat aktivitas manual.",
@@ -334,7 +387,7 @@
         "draft": {
           "user": "Pukul 10.00 WIB, ingatkan 15 menit sebelumnya. Fokus graph & greedy.",
           "assistant": "Siap! Ini drafnya. Tekan Simpan di kartu atau balas di chat untuk ubah / konfirmasi.",
-          "placeholder": "Balas 'Oke' untuk simpan atau minta ubah..."
+          "placeholder": "Minta perubahan atau balas SARA..."
         },
         "revised": {
           "user": "Ubah ke jam 19.00 aja dan pengingat 30 menit sebelumnya ya",
@@ -656,6 +709,42 @@
       "title": "Ups! Terjadi kesalahan.",
       "description": "Kami mohon maaf atas ketidaknyamanan ini. Silakan coba lagi nanti.",
       "cta": "Muat ulang layar"
+    },
+    "settingsFlow": {
+      "editProfile": "Edit profil",
+      "save": "Simpan perubahan",
+      "changePhoto": "Ubah foto profil",
+      "name": "Nama lengkap",
+      "email": "Email",
+      "phone": "Nomor telepon",
+      "security": "Keamanan akun",
+      "accountSecurity": "Keamanan akun",
+      "securityDescription": "Tinjau keamanan akun dan sesi kamu.",
+      "passwordDetail": "Perbarui kata sandi",
+      "changePassword": "Ubah kata sandi",
+      "recoveryEmail": "Email pemulihan",
+      "activeSessions": "Sesi aktif",
+      "sessionsUnavailable": "Detail sesi belum tersedia.",
+      "securityTip": "Perbarui kata sandi secara berkala untuk menjaga keamanan akun.",
+      "updatePassword": "Perbarui kata sandi",
+      "passwordIntro": "Gunakan kata sandi kuat yang berbeda dari layanan lain.",
+      "currentPassword": "Kata sandi saat ini",
+      "newPassword": "Kata sandi baru",
+      "confirmPassword": "Konfirmasi kata sandi baru",
+      "ruleLength": "Minimal 8 karakter",
+      "ruleCharacters": "Mengandung huruf dan angka",
+      "ruleDifferent": "Berbeda dari kata sandi saat ini",
+      "loading": "Memuat?",
+      "retry": "Coba lagi",
+      "requestError": "Terjadi kesalahan. Coba lagi.",
+      "passwordError": "Kata sandi saat ini salah.",
+      "verified": "Terverifikasi",
+      "unverified": "Belum terverifikasi",
+      "phoneError": "Gunakan nomor internasional, contohnya +628123456789.",
+      "photoError": "Pilih JPEG atau PNG maksimal 2 MB dan 4096 piksel per sisi.",
+      "unknownDevice": "Perangkat tidak dikenal",
+      "currentSession": "Perangkat ini ? Aktif sekarang",
+      "noSessions": "Tidak ada sesi aktif."
     }
   }
 }

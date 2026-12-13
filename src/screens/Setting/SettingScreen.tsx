@@ -12,6 +12,7 @@ import {
 
 import { useI18n } from '@/hooks';
 import { useSession } from '@/hooks/domain/auth/session';
+import { useProfile, useProfilePhoto } from '@/hooks/domain/auth/useProfile';
 import { SupportedLanguages } from '@/hooks/language/schema';
 import { useTheme } from '@/theme';
 
@@ -26,6 +27,11 @@ import {
 } from '@/components/molecules';
 import { SafeScreen } from '@/components/templates';
 
+import {
+  reconcilePushRegistration,
+  usePushRegistration,
+} from '@/services/pushRegistration';
+
 const THEME_OPTIONS = [
   { labelKey: 'main_flow.settings.light', value: 'default' },
   { labelKey: 'main_flow.settings.dark', value: 'dark' },
@@ -39,9 +45,13 @@ const DIVIDER_INSET = 16;
 
 function SettingScreen({
   isSigningOut = false,
+  onEditProfile = undefined,
+  onSecurity = undefined,
   onSignOut,
 }: {
   readonly isSigningOut?: boolean;
+  readonly onEditProfile?: () => void;
+  readonly onSecurity?: () => void;
   readonly onSignOut: () => void;
 }) {
   const { i18n, t } = useTranslation();
@@ -50,10 +60,13 @@ function SettingScreen({
   const user = useSession(({ session }) =>
     session.status === 'signedIn' ? session.user : undefined,
   );
+  const profile = useProfile();
+  const photo = useProfilePhoto(profile.data?.photoUpdatedAt);
   const [permission, setPermission] = useState<
     'checking' | 'error' | PermissionStatus
   >('checking');
   const [isRequesting, setIsRequesting] = useState(false);
+  const registration = usePushRegistration((state) => state.status);
   const permissionOperation = useRef(false);
   const enabled =
     permission === RESULTS.GRANTED || permission === RESULTS.LIMITED;
@@ -113,6 +126,12 @@ function SettingScreen({
       await refreshPermission();
       return;
     }
+    if (enabled && registration === 'error') {
+      setIsRequesting(true);
+      await reconcilePushRegistration();
+      setIsRequesting(false);
+      return;
+    }
     if (enabled || permission === RESULTS.BLOCKED) {
       await openNotificationSettings();
       return;
@@ -128,6 +147,9 @@ function SettingScreen({
         'sound',
       ]);
       setPermission(status);
+      if (status === RESULTS.GRANTED || status === RESULTS.LIMITED) {
+        await reconcilePushRegistration();
+      }
       if (status === RESULTS.BLOCKED) {
         Alert.alert(
           t('screen_settings.notificationPermission'),
@@ -191,13 +213,18 @@ function SettingScreen({
           email={email}
           initials={initials}
           name={name}
-          onEdit={showUnavailable}
+          onEdit={onEditProfile ?? showUnavailable}
+          source={photo.data ? { uri: photo.data } : undefined}
         />
 
         <Card style={{ gap: 0, overflow: 'hidden', padding: 0 }}>
           <SettingsRow
             busy={isRequesting || permission === 'checking'}
-            detail={t(`screen_settings.notifications.${notificationStatus}`)}
+            detail={
+              enabled && registration === 'error'
+                ? t('notifications.pushRegistrationError')
+                : t(`screen_settings.notifications.${notificationStatus}`)
+            }
             icon="bell"
             onPress={
               permission === RESULTS.UNAVAILABLE
@@ -218,7 +245,7 @@ function SettingScreen({
           <SettingsRow
             detail={t('main_flow.settings.securityDetail')}
             icon="shield-check"
-            onPress={showUnavailable}
+            onPress={onSecurity ?? showUnavailable}
             title={t('main_flow.settings.security')}
           />
           <View

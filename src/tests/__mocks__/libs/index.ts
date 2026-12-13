@@ -2,6 +2,7 @@ import './react-native-mmkv';
 import './planner-media';
 import './react-native-datetimepicker';
 import './react-native-firebase-remote-config';
+import './react-native-firebase-messaging';
 import './react-native-keychain';
 import './react-native-permissions';
 import './react-native-reanimated';
