@@ -3,6 +3,7 @@
 - [Development](DEVELOPMENT.md): local setup, test commands, and native rebuilds.
 - [Architecture](ARCHITECTURE.md): app startup, navigation, data, and localization.
 - [Design system](../DESIGN.md): styling, typography, and theme tokens.
+- [SARA Mobile 1.0.0 release notes](release-notes-1.0.0.md): changes since 0.3.0 and release follow-up.
 - [Auth API gaps](AUTH-API-GAPS.md): backend contracts still needed by the migrated auth flow.
 - [Dashboard API](DASHBOARD-API.md): dashboard contract, including `weeklyRhythm`.
 - [Notifications and push delivery](notifications-push-audit.md): inbox, FCM lifecycle, and backend release gaps.

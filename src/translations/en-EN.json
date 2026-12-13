@@ -688,7 +688,7 @@
         "securityDetail": "Email verified · Password",
         "signOut": "Sign out",
         "title": "Settings",
-        "version": "SARA · v1.0"
+        "version": "SARA · v{{version}}"
       },
       "empty": {
         "activityBody": "Add your first activity to start organising your day.",

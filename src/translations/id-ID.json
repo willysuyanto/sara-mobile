@@ -688,7 +688,7 @@
         "securityDetail": "Email terverifikasi · Kata sandi",
         "signOut": "Keluar dari akun",
         "title": "Pengaturan",
-        "version": "SARA · v1.0"
+        "version": "SARA · v{{version}}"
       },
       "empty": {
         "activityBody": "Tambahkan aktivitas pertamamu untuk mulai mengatur hari.",

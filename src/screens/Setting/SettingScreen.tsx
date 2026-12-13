@@ -32,6 +32,8 @@ import {
   usePushRegistration,
 } from '@/services/pushRegistration';
 
+import { version } from '../../../package.json';
+
 const THEME_OPTIONS = [
   { labelKey: 'main_flow.settings.light', value: 'default' },
   { labelKey: 'main_flow.settings.dark', value: 'dark' },
@@ -306,7 +308,7 @@ function SettingScreen({
           style={{ textAlign: 'center' }}
           variant="caption"
         >
-          {t('main_flow.settings.version')}
+          {t('main_flow.settings.version', { version })}
         </Text>
       </ScrollView>
     </SafeScreen>
