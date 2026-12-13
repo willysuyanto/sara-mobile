@@ -2,7 +2,7 @@
 import type { NavigationAction } from '@react-navigation/native';
 
 import { usePreventRemove } from '@react-navigation/native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
@@ -11,6 +11,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 import usePlanningAgent from '@/hooks/domain/planner/usePlanningAgent';
 import { Paths } from '@/navigation/paths';
@@ -18,7 +19,7 @@ import type { RootScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { IconButton, Text } from '@/components/atoms';
-import { ChatComposer, Toast } from '@/components/molecules';
+import { ChatComposer } from '@/components/molecules';
 import { Dialog } from '@/components/organisms';
 import { SafeScreen } from '@/components/templates';
 
@@ -36,6 +37,7 @@ import usePlannerMedia from './usePlannerMedia';
 const AGENT_INDENT = 36;
 const ACTION_SIZE = 44;
 const APP_BAR_HEIGHT = 56;
+const SAVE_TOAST_DURATION = 3000;
 
 export default function PlannerChatScreen({
   navigation,
@@ -44,6 +46,7 @@ export default function PlannerChatScreen({
   const { i18n, t } = useTranslation();
   const { backgrounds, gutters, layout } = useTheme();
   const agent = usePlanningAgent({
+    conversationId: route.params?.conversationId,
     message: route.params?.message,
     source: route.params?.media,
   });
@@ -52,6 +55,18 @@ export default function PlannerChatScreen({
   const [leaveAction, setLeaveAction] = useState<NavigationAction>();
   const [waitForSave, setWaitForSave] = useState(false);
   const scroll = useRef<ScrollView>(null);
+  const shownSaveNotice = useRef(0);
+  useEffect(() => {
+    if (agent.savedNotice > shownSaveNotice.current) {
+      shownSaveNotice.current = agent.savedNotice;
+      Toast.show({
+        autoHide: true,
+        text1: t('planning.savedToast'),
+        type: 'success',
+        visibilityTime: SAVE_TOAST_DURATION,
+      });
+    }
+  }, [agent.savedNotice, t]);
   const confirming =
     agent.working === 'confirm' || agent.working === 'confirmBatch';
   const busy = !!agent.working || media.busy;
@@ -167,6 +182,18 @@ export default function PlannerChatScreen({
               text={message.text}
             />
           ))}
+          {agent.historyLimited ? (
+            <Message
+              sender="error"
+              text={t('planning.conversations.historyLimited')}
+            />
+          ) : undefined}
+          {agent.pendingOther ? (
+            <Message
+              sender="error"
+              text={t('planning.conversations.pendingOther')}
+            />
+          ) : undefined}
           {agent.working ? (
             <Message
               sender="thinking"
@@ -177,12 +204,6 @@ export default function PlannerChatScreen({
                     ? 'planning.api.confirming'
                     : 'planning.api.parsing',
               )}
-            />
-          ) : undefined}
-          {preview?.state === 'NEEDS_CLARIFICATION' ? (
-            <Message
-              sender="sara"
-              text={[t('planning.api.clarify'), ...preview.issues].join('\n')}
             />
           ) : undefined}
           {stale ? (
@@ -294,13 +315,6 @@ export default function PlannerChatScreen({
                   },
                   selected: true,
                 },
-                {
-                  id: 'revise',
-                  label: t('planning.changeTime'),
-                  onPress: () => {
-                    agent.showLimitation('revision');
-                  },
-                },
               ]}
             />
           ) : undefined}
@@ -391,12 +405,9 @@ export default function PlannerChatScreen({
           ]}
           testID="planner-chat-footer"
         >
-          {agent.saved.length > 0 ? (
-            <Toast message={t('planning.savedToast')} tone="success" />
-          ) : undefined}
           <ChatComposer
             {...media.composer}
-            disabled={busy || agent.confirmationPending}
+            disabled={busy || agent.composerBlocked}
             onAttach={() => {
               media.openSheet();
             }}
@@ -416,9 +427,7 @@ export default function PlannerChatScreen({
             placeholder={t(
               agent.saved.length > 0
                 ? 'planning.messages.saved.placeholder'
-                : preview?.state === 'NEEDS_CLARIFICATION'
-                  ? 'planning.api.completeCommand'
-                  : 'planning.messages.draft.placeholder',
+                : 'planning.messages.draft.placeholder',
             )}
             value={agent.input}
             variant="chat"
@@ -428,12 +437,8 @@ export default function PlannerChatScreen({
       <PlannerMediaOverlays media={media} />
       <PlannerMediaReview
         busy={!canReviewText}
-        mode={agent.reviewMode}
         onClose={() => {
           agent.closeReview();
-        }}
-        onMode={(mode) => {
-          agent.setReviewMode(mode);
         }}
         onSubmit={() => {
           if (agent.submitReview()) media.remove();

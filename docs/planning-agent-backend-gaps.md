@@ -1,5 +1,8 @@
 # Planning Agent backend handoff
 
+> This document describes the earlier v1 integration. See the
+> [v2 backend handoff](planning-agent-v2-backend-handoff.md) for current gaps.
+
 ## Decision and scope
 
 Preserve the approved nine-state Planning Agent flow. Revision API integration is

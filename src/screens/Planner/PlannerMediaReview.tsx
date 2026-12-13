@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { TextInput } from 'react-native';
 
 import {
   MAX_BATCH_TEXT_LENGTH,
@@ -13,9 +13,7 @@ import { BottomSheet } from '@/components/organisms';
 
 type Properties = {
   readonly busy: boolean;
-  readonly mode: 'batch' | 'single';
   readonly onClose: () => void;
-  readonly onMode: (mode: 'batch' | 'single') => void;
   readonly onSubmit: () => void;
   readonly onText: (text: string) => void;
   readonly text?: string;
@@ -25,17 +23,14 @@ const MAX_REVIEW_HEIGHT = 240;
 
 export default function PlannerMediaReview({
   busy,
-  mode,
   onClose,
-  onMode,
   onSubmit,
   onText,
   text = undefined,
 }: Properties) {
   const { t } = useTranslation();
-  const { borders, colors, gutters, layout } = useTheme();
-  const maximum =
-    mode === 'single' ? MAX_COMMAND_LENGTH : MAX_BATCH_TEXT_LENGTH;
+  const { borders, colors, gutters } = useTheme();
+  const maximum = MAX_COMMAND_LENGTH;
   return (
     <BottomSheet
       onClose={onClose}
@@ -45,30 +40,9 @@ export default function PlannerMediaReview({
       <Text color="textSupporting" variant="bodySmall">
         {t('planning.api.reviewHelp')}
       </Text>
-      <View style={[layout.row, gutters.gap_8]}>
-        <View style={layout.flex_1}>
-          <Button
-            disabled={busy}
-            label={t('planning.api.single')}
-            onPress={() => {
-              onMode('single');
-            }}
-            size="sm"
-            variant={mode === 'single' ? 'primary' : 'secondary'}
-          />
-        </View>
-        <View style={layout.flex_1}>
-          <Button
-            disabled={busy}
-            label={t('planning.api.batch')}
-            onPress={() => {
-              onMode('batch');
-            }}
-            size="sm"
-            variant={mode === 'batch' ? 'primary' : 'secondary'}
-          />
-        </View>
-      </View>
+      <Text color="textSupporting" variant="caption">
+        {t('planning.conversations.reviewNotice')}
+      </Text>
       <TextInput
         accessibilityLabel={t('planning.api.reviewTitle')}
         editable={!busy}

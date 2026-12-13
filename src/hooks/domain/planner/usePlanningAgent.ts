@@ -1,6 +1,6 @@
-/* eslint-disable unicorn/no-null -- Conversation concurrency tokens use API null. */
+/* eslint-disable unicorn/no-null -- The v2 API uses null for a new conversation. */
+import type { ConversationTurn, ConversationView } from './conversationV2';
 import type {
-  ConfirmOverrides,
   PlannerBatch,
   PlannerOption,
   PlannerPreview,
@@ -10,89 +10,378 @@ import type {
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { ActivityQueryKey } from '@/hooks/domain/activity/useActivity';
-import type { AuthApiError as ApiError } from '@/hooks/domain/auth/authService';
 import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { useSession } from '@/hooks/domain/auth/session';
 import { DashboardQueryKey } from '@/hooks/domain/dashboard/useDashboard';
 
+import { ConversationV2 } from './conversationV2';
+import {
+  clearPending,
+  newTurnId,
+  readPending,
+  writePending,
+} from './pendingTurn';
 import { PlannerServices, plannerTimeZone } from './plannerService';
-import { batchCommandSchema, commandSchema } from './schema';
+import { commandSchema } from './schema';
 
 export type PlannerLimitation = 'mixed' | 'overlap' | 'revision';
 export type PlannerWorkspace =
   | { batch: PlannerBatch; kind: 'batch' }
   | { kind: 'single'; preview: PlannerPreview; timeZone: string };
-type Pending =
-  | { expected: null | string; kind: 'message'; text: string }
-  | { id: string; itemIds: string[]; kind: 'confirmBatch' }
-  | { id: string; kind: 'confirm'; overrides?: ConfirmOverrides }
-  | { kind: 'batch'; text: string }
-  | { kind: 'extract'; source: PlannerSource };
-type Turn = {
+type Message = {
   attachment?: PlannerSource['kind'];
   attachmentName?: string;
-  id: number;
+  id: number | string;
   sender: 'sara' | 'user';
   text: string;
 };
-const INVALID_INPUT_STATUS = 422;
-const CONFLICT_STATUS = 409;
-const CONFIRMATIONS = new Set([
-  'ok',
-  'oke',
-  'oke simpan',
-  'oke simpan jadwalnya ya',
-  'save',
-  'save all',
-  'simpan',
-  'simpan semua',
-  'ya',
-  'ya simpan',
-  'yes',
-]);
+type Working = 'confirm' | 'confirmBatch' | 'extract' | 'load' | 'message';
+const HISTORY_LIMIT = 101;
+const INPUT_ERROR = 422;
+const CLIENT_ERROR = 400;
+const SERVER_ERROR = 500;
+const RATE_LIMIT = 429;
+const CONFLICT = 409;
+const shortAcknowledgement =
+  /^(?:ok(?:e|ay)?|baik|sip|siap|setuju|ya|simpan(?: saja)?|lanjut(?:kan)?)[!.?]*$/i;
 
 export default function usePlanningAgent(initial: {
+  conversationId?: string;
   message?: string;
   source?: PlannerSource;
 }) {
-  const { t } = useTranslation();
   const client = useQueryClient();
   const [input, setInput] = useState(initial.message ?? '');
   const [workspace, setWorkspace] = useState<PlannerWorkspace>();
-  const [messages, setMessages] = useState<Turn[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [saved, setSaved] = useState<SavedPlan[]>([]);
+  const [savedNotice, setSavedNotice] = useState(0);
   const [selection, setSelection] = useState<string[]>([]);
   const [options, setOptions] = useState<PlannerOption[]>([]);
   const [chosen, setChosen] = useState<PlannerOption>();
-  const [working, setWorking] = useState<Pending['kind']>();
-  const [error, setError] = useState<ApiError>();
-  const [expired, setExpired] = useState(false);
+  const [working, setWorking] = useState<Working>();
+  const [error, setError] = useState<AuthApiError>();
   const [review, setReview] = useState<string>();
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewSource, setReviewSource] = useState<string>();
   const [retryBlocked, setRetryBlocked] = useState(false);
-  const [reviewMode, setReviewMode] = useState<'batch' | 'single'>('single');
+  const [expired, setExpired] = useState(false);
   const [limitation, setLimitation] = useState<PlannerLimitation>();
-  const thread = useRef<
-    { active: null | string; id: string; timeZone: string } | undefined
-  >(undefined);
-  const pending = useRef<Pending | undefined>(undefined);
+  const [historyLimited, setHistoryLimited] = useState(false);
+  const [pendingState, setPendingState] = useState<ConversationTurn>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [initializeAttempt, setInitializeAttempt] = useState(0);
+  const thread = useRef<{ id: string; timeZone: string } | undefined>(
+    undefined,
+  );
+  const draftVersion = useRef<number | undefined>(undefined);
+  const pending = useRef<ConversationTurn | undefined>(undefined);
   const busy = useRef(false);
   const mounted = useRef(true);
-  const controller = useRef<AbortController | undefined>(undefined);
-  const started = useRef(false);
   const sequence = useRef(0);
+  const abort = useRef<AbortController | undefined>(undefined);
+  const started = useRef(false);
 
+  const apply = useCallback((view: ConversationView, timeZone: string) => {
+    const draft = view.draft;
+    draftVersion.current = draft?.version;
+    setSaved(view.saved);
+    setChosen(undefined);
+    setOptions(draft?.options ?? []);
+    if (!draft) {
+      setWorkspace(undefined);
+      setSelection([]);
+      return;
+    }
+    if (draft.structuredDraft) {
+      setWorkspace({
+        kind: 'single',
+        preview: {
+          conflicts: draft.conflicts,
+          expiresAt: draft.expiresAt,
+          id: draft.id,
+          issues: draft.issues,
+          missingFields: draft.missingFields,
+          referenceAt: draft.expiresAt,
+          state: draft.state,
+          structuredDraft: draft.structuredDraft,
+        },
+        timeZone,
+      });
+      setSelection([]);
+    } else {
+      setWorkspace({
+        batch: {
+          activities: view.items,
+          expiresAt: draft.expiresAt,
+          id: draft.id,
+          referenceAt: draft.expiresAt,
+          state:
+            draft.state === 'CONFIRMED'
+              ? 'CONFIRMED'
+              : draft.state === 'EXPIRED'
+                ? 'EXPIRED'
+                : 'PENDING',
+          timeZone,
+        },
+        kind: 'batch',
+      });
+      setSelection(
+        view.items
+          .filter(
+            (item) =>
+              item.state === 'READY' &&
+              item.conflicts.length === 0 &&
+              item.conflictingItemIds.length === 0,
+          )
+          .map((item) => item.itemId),
+      );
+    }
+  }, []);
+  const append = useCallback((sender: Message['sender'], text: string) => {
+    setMessages((current) => [
+      ...current,
+      { id: `local-${++sequence.current}`, sender, text },
+    ]);
+  }, []);
+  const load = useCallback(
+    async (id: string, signal: AbortSignal) => {
+      const session = useSession.getState().session;
+      const result = await ConversationV2.detail(id, signal);
+      if (signal.aborted || useSession.getState().session !== session) return;
+      setLoadFailed(false);
+      thread.current = { id, timeZone: result.timeZone };
+      apply(result, result.timeZone);
+      setHistoryLimited(result.messages.length >= HISTORY_LIMIT);
+      setMessages(
+        result.messages.map((message) => ({
+          id: message.idMessage,
+          sender: message.role === 'USER' ? 'user' : 'sara',
+          text: message.content.text ?? message.content.reply ?? '',
+        })),
+      );
+    },
+    [apply],
+  );
+  const perform = useCallback(
+    async (request: ConversationTurn, retry = false) => {
+      if (busy.current) return;
+      const session = useSession.getState().session;
+      if (session.status !== 'signedIn') return;
+      busy.current = true;
+      const controller = new AbortController();
+      abort.current = controller;
+      const current = () =>
+        mounted.current &&
+        !controller.signal.aborted &&
+        useSession.getState().session === session;
+      setWorking(
+        request.action === 'confirm'
+          ? request.confirmation?.itemIds
+            ? 'confirmBatch'
+            : 'confirm'
+          : 'message',
+      );
+      setError(undefined);
+      let accepted = false;
+      try {
+        if (!retry) {
+          await writePending(session.user.id, request);
+          pending.current = request;
+          if (!current()) return;
+          setPendingState(request);
+          if (request.action === 'message' && request.text)
+            append('user', request.text);
+        }
+        const result = await ConversationV2.turn(request, controller.signal);
+        accepted = true;
+        if (!current()) return;
+        await clearPending();
+        pending.current = undefined;
+        if (!current()) return;
+        setPendingState(undefined);
+        const displayedId = thread.current?.id;
+        const zone =
+          thread.current?.timeZone ?? request.timeZone ?? plannerTimeZone();
+        if (!retry || !displayedId || displayedId === result.conversationId) {
+          thread.current = { id: result.conversationId, timeZone: zone };
+          apply(result, zone);
+        }
+        if (!retry) {
+          append('sara', result.reply);
+        }
+        if (result.saved.length > 0) {
+          if (request.action === 'confirm')
+            setSavedNotice((count) => count + 1);
+          void Promise.all([
+            client.invalidateQueries({ queryKey: [ActivityQueryKey.list] }),
+            client.invalidateQueries({ queryKey: [ActivityQueryKey.detail] }),
+            client.invalidateQueries({
+              queryKey: [ActivityQueryKey.reminders],
+            }),
+            client.invalidateQueries({
+              queryKey: [DashboardQueryKey.overview],
+            }),
+          ]);
+        }
+        if (retry) {
+          await load(displayedId ?? result.conversationId, controller.signal);
+        }
+      } catch (error_) {
+        if (!current()) return;
+        const failure =
+          error_ instanceof AuthApiError
+            ? error_
+            : new AuthApiError(0, 'common_error');
+        if (
+          !accepted &&
+          !pending.current &&
+          request.action === 'message' &&
+          request.text
+        )
+          setInput(request.text);
+        if (
+          (failure.status >= CLIENT_ERROR &&
+            failure.status < SERVER_ERROR &&
+            failure.status !== RATE_LIMIT) ||
+          (failure.code === 'CONVERSATION_V2_DISABLED' &&
+            (!thread.current || request.conversationId === thread.current.id))
+        ) {
+          await clearPending().catch(() => undefined);
+          pending.current = undefined;
+          setPendingState(undefined);
+          if (
+            failure.code === 'CONVERSATION_V2_DISABLED' &&
+            request.text &&
+            (!thread.current || request.conversationId === thread.current.id)
+          )
+            setInput(request.text);
+          if (request.conversationId && failure.status === CONFLICT) {
+            await load(
+              thread.current?.id ?? request.conversationId,
+              controller.signal,
+            ).catch(() => {
+              setLoadFailed(true);
+            });
+          }
+        }
+        setError(failure);
+      } finally {
+        busy.current = false;
+        if (current()) setWorking(undefined);
+      }
+    },
+    [append, apply, client, load],
+  );
+  const extract = useCallback(async (source: PlannerSource) => {
+    if (busy.current || pending.current) return;
+    busy.current = true;
+    const controller = new AbortController();
+    abort.current = controller;
+    setWorking('extract');
+    setError(undefined);
+    try {
+      const text = await PlannerServices.extract(source, controller.signal);
+      if (!mounted.current || controller.signal.aborted) return;
+      setReview(text);
+      setReviewSource(source.uri);
+      setReviewOpen(true);
+    } catch (error_) {
+      if (mounted.current && !controller.signal.aborted)
+        setError(
+          error_ instanceof AuthApiError
+            ? error_
+            : new AuthApiError(0, 'common_error'),
+        );
+    } finally {
+      busy.current = false;
+      if (mounted.current && !controller.signal.aborted) setWorking(undefined);
+    }
+  }, []);
   useEffect(() => {
     mounted.current = true;
+    if (!started.current) {
+      started.current = true;
+      const controller = new AbortController();
+      abort.current = controller;
+      const initialize = async () => {
+        setWorking('load');
+        busy.current = true;
+        try {
+          const session = useSession.getState().session;
+          if (session.status !== 'signedIn') return;
+          const previous = await readPending(session.user.id);
+          if (!mounted.current || controller.signal.aborted) return;
+          setLoadFailed(false);
+          if (previous) {
+            pending.current = previous;
+            setPendingState(previous);
+            const openId = initial.conversationId ?? previous.conversationId;
+            if (openId) await load(openId, controller.signal);
+            setError(new AuthApiError(0, 'common_error'));
+          } else if (initial.conversationId ?? thread.current?.id) {
+            const openId = initial.conversationId ?? thread.current?.id;
+            if (openId) await load(openId, controller.signal);
+          }
+        } catch (error_) {
+          if (!pending.current) setLoadFailed(true);
+          if (mounted.current && !controller.signal.aborted)
+            setError(
+              error_ instanceof AuthApiError
+                ? error_
+                : new AuthApiError(0, 'common_error'),
+            );
+          return;
+        } finally {
+          busy.current = false;
+          if (mounted.current && !controller.signal.aborted)
+            setWorking(undefined);
+        }
+        // The component may have unmounted while the conversation was loading.
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        if (pending.current || !mounted.current || controller.signal.aborted)
+          return;
+        if (!thread.current && initial.source) void extract(initial.source);
+        else if (!thread.current && initial.message?.trim()) {
+          const text = initial.message.trim();
+          if (
+            commandSchema.safeParse(text).success ||
+            shortAcknowledgement.test(text)
+          ) {
+            setInput('');
+            void perform({
+              action: 'message',
+              clientTurnId: newTurnId(),
+              conversationId: null,
+              locale: 'id-ID',
+              text,
+              timeZone: plannerTimeZone(),
+            });
+          } else
+            setError(
+              new AuthApiError(INPUT_ERROR, 'common_error', {
+                code: 'INVALID_COMMAND',
+              }),
+            );
+        }
+      };
+      void initialize();
+    }
     return () => {
       mounted.current = false;
-      controller.current?.abort();
+      abort.current?.abort();
     };
-  }, []);
+  }, [
+    extract,
+    initial.conversationId,
+    initial.message,
+    initial.source,
+    initializeAttempt,
+    load,
+    perform,
+  ]);
   const expiresAt =
     workspace?.kind === 'single'
       ? workspace.preview.expiresAt
@@ -121,306 +410,6 @@ export default function usePlanningAgent(initial: {
       clearTimeout(timer);
     };
   }, [error?.retryAt]);
-
-  const addTurn = useCallback(
-    (sender: Turn['sender'], text: string, source?: PlannerSource) => {
-      const id = ++sequence.current;
-      setMessages((current) => [
-        ...current,
-        {
-          attachment: source?.kind,
-          attachmentName: source?.name,
-          id,
-          sender,
-          text,
-        },
-      ]);
-    },
-    [],
-  );
-  const applySingle = useCallback(
-    (preview: PlannerPreview, timeZone: string) => {
-      setWorkspace({
-        kind: 'single',
-        preview,
-        timeZone: preview.timeZone ?? timeZone,
-      });
-      setSelection([]);
-      setOptions([]);
-      setChosen(undefined);
-      if (thread.current) thread.current.active = preview.id;
-      if (preview.state === 'CONFIRMED' && preview.result)
-        setSaved([preview.result]);
-      else setSaved([]);
-    },
-    [],
-  );
-
-  const perform = useCallback(
-    async (operation: Pending, recovering = false) => {
-      if (busy.current || (error?.retryAt ?? 0) > Date.now()) return;
-      busy.current = true;
-      const abort = new AbortController();
-      controller.current = abort;
-      const session = useSession.getState().session;
-      const current = () =>
-        mounted.current &&
-        !abort.signal.aborted &&
-        useSession.getState().session === session;
-      pending.current = operation;
-      setWorking(operation.kind);
-      setError(undefined);
-      if (!recovering) {
-        if (operation.kind === 'message' || operation.kind === 'batch')
-          addTurn('user', operation.text);
-        else if (operation.kind === 'extract')
-          addTurn('user', t('planning.api.mediaMessage'), operation.source);
-        else addTurn('user', t('planning.confirmReply'));
-      }
-      try {
-        switch (operation.kind) {
-          case 'batch': {
-            const batch = await PlannerServices.batch(
-              operation.text,
-              plannerTimeZone(),
-              abort.signal,
-            );
-            if (!current()) return;
-            setWorkspace({ batch, kind: 'batch' });
-            setSaved([]);
-            setOptions([]);
-            setChosen(undefined);
-            setSelection(
-              batch.activities
-                .filter(
-                  (item) =>
-                    item.state === 'READY' && item.conflicts.length === 0,
-                )
-                .map((item) => item.itemId),
-            );
-            setInput((value) => (value.trim() === operation.text ? '' : value));
-            addTurn(
-              'sara',
-              t('planning.api.batchReady', { count: batch.activities.length }),
-            );
-
-            break;
-          }
-          case 'extract': {
-            const text = await PlannerServices.extract(
-              operation.source,
-              abort.signal,
-            );
-            if (!current()) return;
-            setReview(text);
-            setReviewSource(operation.source.uri);
-            setReviewOpen(true);
-            setReviewMode(
-              operation.source.kind === 'audio' ? 'single' : 'batch',
-            );
-
-            break;
-          }
-          case 'message': {
-            let conversation = thread.current;
-            if (!conversation) {
-              const created = await PlannerServices.create(
-                operation.text,
-                plannerTimeZone(),
-                abort.signal,
-              );
-              if (!current()) return;
-              conversation = {
-                active: created.activeInterpretationId,
-                id: created.idConversation,
-                timeZone: created.timeZone,
-              };
-              thread.current = conversation;
-            }
-            let preview: PlannerPreview | undefined;
-            if (recovering) {
-              const live = await PlannerServices.conversation(
-                conversation.id,
-                abort.signal,
-              );
-              if (!current()) return;
-              if (live.activeInterpretationId !== operation.expected) {
-                let lastUserText: string | undefined;
-                for (const message of live.messages) {
-                  if (message.role === 'USER')
-                    lastUserText = message.content.text;
-                }
-                if (lastUserText !== operation.text || !live.activeDraft) {
-                  if (live.activeDraft)
-                    applySingle(live.activeDraft, live.timeZone);
-                  throw new AuthApiError(CONFLICT_STATUS, 'common_error', {
-                    code: 'STALE_DRAFT',
-                  });
-                }
-                preview = live.activeDraft;
-              }
-            }
-            if (!preview) {
-              const turn = await PlannerServices.message(
-                conversation.id,
-                operation.expected,
-                operation.text,
-                abort.signal,
-              );
-              preview = turn.preview;
-            }
-            if (!current()) return;
-            applySingle(preview, conversation.timeZone);
-            setInput((value) => (value.trim() === operation.text ? '' : value));
-            addTurn(
-              'sara',
-              t(
-                preview.state === 'NEEDS_CLARIFICATION'
-                  ? 'planning.api.clarify'
-                  : preview.state === 'CONFIRMED'
-                    ? 'planning.api.saved'
-                    : 'planning.messages.draft.assistant',
-              ),
-            );
-            if (preview.state === 'READY' && preview.conflicts.length > 0) {
-              const conflict = await PlannerServices.conflicts(
-                preview.id,
-                abort.signal,
-              );
-              if (!current()) return;
-              setOptions(conflict.options);
-            }
-
-            break;
-          }
-          default: {
-            const result =
-              operation.kind === 'confirm'
-                ? await PlannerServices.confirm(
-                    operation.id,
-                    operation.overrides,
-                    abort.signal,
-                  )
-                : await PlannerServices.confirmBatch(
-                    operation.id,
-                    operation.itemIds,
-                    abort.signal,
-                  );
-            if (!current()) return;
-            const plans =
-              'activities' in result.data
-                ? result.data.activities
-                : [result.data];
-            setSaved(plans);
-            setInput((value) =>
-              CONFIRMATIONS.has(
-                value
-                  .toLowerCase()
-                  .replaceAll(/[!,.]+/g, '')
-                  .trim(),
-              )
-                ? ''
-                : value,
-            );
-            addTurn('sara', t('planning.api.saved', { count: plans.length }));
-            void Promise.all([
-              client.invalidateQueries({ queryKey: [ActivityQueryKey.list] }),
-              client.invalidateQueries({ queryKey: [ActivityQueryKey.detail] }),
-              client.invalidateQueries({
-                queryKey: [ActivityQueryKey.reminders],
-              }),
-              client.invalidateQueries({
-                queryKey: [DashboardQueryKey.overview],
-              }),
-            ]);
-          }
-        }
-        if (current()) pending.current = undefined;
-      } catch (error_) {
-        if (!current()) return;
-        const failure =
-          error_ instanceof AuthApiError
-            ? error_
-            : new AuthApiError(0, 'common_error');
-        setError(failure);
-        if (failure.code === 'STALE_DRAFT') pending.current = undefined;
-        if (
-          operation.kind === 'confirm' &&
-          failure.code === 'SCHEDULE_CONFLICT'
-        ) {
-          pending.current = undefined;
-          setChosen(undefined);
-          try {
-            const conflict = await PlannerServices.conflicts(
-              operation.id,
-              abort.signal,
-            );
-            if (current()) {
-              setOptions(conflict.options);
-              setWorkspace((value) =>
-                value?.kind === 'single'
-                  ? {
-                      ...value,
-                      preview: {
-                        ...value.preview,
-                        conflicts: conflict.conflicts,
-                      },
-                    }
-                  : value,
-              );
-            }
-          } catch {
-            /* Preserve the original confirmation failure when refreshing alternatives fails. */
-          }
-        } else if (
-          operation.kind === 'confirm' &&
-          ['DRAFT_EXPIRED', 'DRAFT_NOT_READY', 'DRAFT_SUPERSEDED'].includes(
-            failure.code ?? '',
-          )
-        ) {
-          pending.current = undefined;
-          try {
-            const live = await PlannerServices.interpretation(
-              operation.id,
-              abort.signal,
-            );
-            if (current())
-              applySingle(live, thread.current?.timeZone ?? plannerTimeZone());
-          } catch {
-            /* The draft stays unsaved; retry remains explicit. */
-          }
-        }
-      } finally {
-        busy.current = false;
-        if (current()) setWorking(undefined);
-      }
-    },
-    [addTurn, applySingle, client, error?.retryAt, t],
-  );
-
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    if (initial.source)
-      void perform({ kind: 'extract', source: initial.source });
-    else if (initial.message?.trim()) {
-      if (commandSchema.safeParse(initial.message).success) {
-        setInput('');
-        void perform({
-          expected: null,
-          kind: 'message',
-          text: initial.message.trim(),
-        });
-      } else {
-        setError(
-          new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
-            code: 'INVALID_COMMAND',
-          }),
-        );
-      }
-    }
-  }, [initial.message, initial.source, perform]);
-
   const state =
     workspace?.kind === 'single'
       ? workspace.preview.state
@@ -439,11 +428,11 @@ export default function usePlanningAgent(initial: {
       item.state !== 'READY' ||
       item.conflictingItemIds.some((id) => selection.includes(id)),
   );
-  const confirmationPending =
-    pending.current?.kind === 'confirm' ||
-    pending.current?.kind === 'confirmBatch';
+  const confirmationPending = pendingState?.action === 'confirm';
   const canConfirm =
     !working &&
+    !pendingState &&
+    !loadFailed &&
     !expired &&
     !error &&
     saved.length === 0 &&
@@ -451,82 +440,55 @@ export default function usePlanningAgent(initial: {
       ? state === 'READY' &&
         (workspace.preview.conflicts.length === 0 || chosen !== undefined)
       : state === 'PENDING' && selection.length > 0 && !selectedConflict);
-
   const confirm = () => {
-    if (!workspace || busy.current) return;
-    if (
-      workspace.kind === 'single' &&
-      workspace.preview.conflicts.length > 0 &&
-      !chosen
-    ) {
-      setLimitation('overlap');
+    if (!workspace || !thread.current || !draftVersion.current || !canConfirm)
       return;
-    }
-    if (!canConfirm) return;
-    void perform(
-      workspace.kind === 'single'
-        ? { id: workspace.preview.id, kind: 'confirm', overrides: chosen }
-        : {
-            id: workspace.batch.id,
-            itemIds: [...selection],
-            kind: 'confirmBatch',
-          },
-    );
+    const confirmation = {
+      draftVersion: draftVersion.current,
+      ...(workspace.kind === 'batch'
+        ? { itemIds: [...selection] }
+        : chosen
+          ? { overrides: chosen }
+          : {}),
+    };
+    void perform({
+      action: 'confirm',
+      clientTurnId: newTurnId(),
+      confirmation,
+      conversationId: thread.current.id,
+    });
   };
-  const send = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || busy.current || confirmationPending) return;
-    const isConfirmation = CONFIRMATIONS.has(
-      trimmed
-        .toLowerCase()
-        .replaceAll(/[!,.]+/g, '')
-        .trim(),
-    );
-    if (saved.length > 0 && isConfirmation) {
-      setInput('');
-      return;
-    }
-    if (hasPendingDraft && isConfirmation) {
-      setInput('');
-      confirm();
-      return;
-    }
+  const send = (value: string) => {
+    const text = value.trim();
+    if (busy.current || pending.current || loadFailed || !text) return;
     if (
-      hasPendingDraft &&
-      !expired &&
-      state !== 'EXPIRED' &&
-      state !== 'SUPERSEDED' &&
-      !(
-        workspace.kind === 'single' &&
-        workspace.preview.state === 'NEEDS_CLARIFICATION'
-      )
+      !commandSchema.safeParse(text).success &&
+      !shortAcknowledgement.test(text)
     ) {
-      setLimitation('revision');
-      return;
-    }
-    if (!commandSchema.safeParse(trimmed).success) {
       setError(
-        new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
+        new AuthApiError(INPUT_ERROR, 'common_error', {
           code: 'INVALID_COMMAND',
         }),
       );
       return;
     }
-    setInput('');
+    setInput((value) => (value.trim() === text ? '' : value));
     void perform({
-      expected: thread.current?.active ?? null,
-      kind: 'message',
-      text: trimmed,
+      action: 'message',
+      clientTurnId: newTurnId(),
+      conversationId: thread.current?.id ?? null,
+      locale: 'id-ID',
+      text,
+      ...(thread.current ? {} : { timeZone: plannerTimeZone() }),
     });
   };
   return {
     canConfirm,
-    canRetry: pending.current !== undefined && !working && !retryBlocked,
+    canRetry: (!!pendingState || loadFailed) && !working && !retryBlocked,
     choose: (option: PlannerOption) => {
-      if (!busy.current && !confirmationPending) {
+      if (!busy.current && !pending.current) {
         setChosen(option);
         setError(undefined);
-        pending.current = undefined;
       }
     },
     chosen,
@@ -539,80 +501,67 @@ export default function usePlanningAgent(initial: {
     closeReview: () => {
       if (!busy.current) setReviewOpen(false);
     },
+    composerBlocked: !!pendingState || loadFailed,
     confirm,
     confirmationPending,
     error,
     expired,
     extract: (source: PlannerSource) => {
-      if (!busy.current && !confirmationPending) {
-        if (reviewSource === source.uri && review !== undefined)
-          setReviewOpen(true);
-        else void perform({ kind: 'extract', source });
-      }
+      if (reviewSource === source.uri && review !== undefined)
+        setReviewOpen(true);
+      else void extract(source);
     },
     hasPendingDraft,
+    historyLimited,
     input,
     limitation,
     messages,
     options,
+    pendingOther:
+      !!pendingState &&
+      !!initial.conversationId &&
+      pendingState.conversationId !== initial.conversationId,
     retry: () => {
-      if (pending.current) void perform(pending.current, true);
+      if (pending.current && !retryBlocked) void perform(pending.current, true);
+      else if (loadFailed && !busy.current) {
+        started.current = false;
+        setError(undefined);
+        setInitializeAttempt((attempt) => attempt + 1);
+      }
     },
     retryBlocked,
     review,
-    reviewMode,
     reviewOpen,
     saved,
+    savedNotice,
     selectedConflict,
     selection,
     send,
     setInput,
     setReview,
-    setReviewMode,
     showLimitation: (value: PlannerLimitation) => {
       setLimitation(value);
     },
     state,
     submitReview: () => {
-      if (review === undefined || busy.current || confirmationPending)
-        return false;
       if (
-        hasPendingDraft &&
-        !expired &&
-        state !== 'EXPIRED' &&
-        state !== 'SUPERSEDED'
-      ) {
-        setLimitation('mixed');
+        review === undefined ||
+        busy.current ||
+        pending.current ||
+        !commandSchema.safeParse(review).success
+      )
         return false;
-      }
-      const schema =
-        reviewMode === 'batch' ? batchCommandSchema : commandSchema;
-      if (!schema.safeParse(review).success) {
-        setError(
-          new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
-            code: 'INVALID_COMMAND',
-          }),
-        );
-        return false;
-      }
-      const text = review.trim();
       setReviewOpen(false);
-      void perform(
-        reviewMode === 'batch'
-          ? { kind: 'batch', text }
-          : { expected: thread.current?.active ?? null, kind: 'message', text },
-      );
+      send(review);
       return true;
     },
     toggle: (id: string) => {
-      if (!busy.current && !confirmationPending) {
-        setError(undefined);
+      if (!busy.current && !pending.current)
         setSelection((value) =>
           value.includes(id)
             ? value.filter((item) => item !== id)
             : [...value, id],
         );
-      }
     },
     working,
     workspace,

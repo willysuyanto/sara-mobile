@@ -1,5 +1,10 @@
 # Planning Agent: one conversational endpoint
 
+> Historical proposal: the implemented v2 endpoint is
+> `POST /api/v2/ai/conversation`. See the
+> [v2 backend handoff](planning-agent-v2-backend-handoff.md) for current mobile
+> integration gaps and the linked backend guide for the deployed contract.
+
 ## Proposal
 
 Replace the client-facing split between `/ai/parse`, `/ai/interpretations`,

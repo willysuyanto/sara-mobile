@@ -2,6 +2,7 @@ import type { PlannerScenario } from './demo';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 
+import { Lucide } from '@react-native-vector-icons/lucide/static';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,6 +16,7 @@ import {
 import { Paths } from '@/navigation/paths';
 import type { RootScreenProps, RootTabParamList } from '@/navigation/types';
 import { useTheme } from '@/theme';
+import { sizes } from '@/theme/tokens';
 
 import { AssetByVariant, BrandLogo, Text } from '@/components/atoms';
 import { ChatComposer, PromptSuggestionPill } from '@/components/molecules';
@@ -31,6 +33,7 @@ type Properties = CompositeScreenProps<
 const HERO_HEIGHT = 132;
 const HERO_WIDTH = 236;
 const HEADER_HEIGHT = 60;
+const CONVERSATION_CHIP_HEIGHT = 36;
 const SUGGESTIONS = [
   { icon: 'calendar', id: 'review' },
   { icon: 'sparkles', id: 'meeting' },
@@ -39,7 +42,7 @@ const SUGGESTIONS = [
 
 function PlannerScreen({ navigation }: Properties) {
   const { t } = useTranslation();
-  const { backgrounds, gutters, layout } = useTheme();
+  const { backgrounds, borders, colors, gutters, layout } = useTheme();
   const [draft, setDraft] = useState('');
   const [review, setReview] = useState(false);
   const media = usePlannerMedia(navigation);
@@ -77,16 +80,50 @@ function PlannerScreen({ navigation }: Properties) {
           <BrandLogo size="sm" />
           <Pressable
             accessibilityHint={__DEV__ ? t('planning.review.hint') : undefined}
-            disabled={!__DEV__}
-            onLongPress={() => {
+            accessibilityLabel={t('planning.conversations.label')}
+            accessibilityRole="button"
+            onLongPress={
+              __DEV__
+                ? () => {
+                    Keyboard.dismiss();
+                    setReview(true);
+                  }
+                : undefined
+            }
+            onPress={() => {
               Keyboard.dismiss();
-              setReview(true);
+              navigation.navigate(Paths.PlannerConversations);
             }}
+            style={[layout.justifyCenter, { minHeight: sizes.touchTarget }]}
             testID="planner-review-trigger"
           >
-            <Text color="actionPrimary" variant="captionStrong">
-              {t('main_flow.planner.role')}
-            </Text>
+            {({ pressed }) => (
+              <View
+                style={[
+                  layout.row,
+                  layout.itemsCenter,
+                  gutters.gap_8,
+                  gutters.paddingHorizontal_12,
+                  borders.rounded_1000,
+                  {
+                    backgroundColor: pressed
+                      ? colors.actionSecondaryBackground
+                      : colors.bgSubtle,
+                    minHeight: CONVERSATION_CHIP_HEIGHT,
+                  },
+                ]}
+              >
+                <Lucide
+                  accessible={false}
+                  color={colors.actionPrimary}
+                  name="message-circle"
+                  size={sizes.iconSmall}
+                />
+                <Text color="actionPrimary" variant="captionStrong">
+                  {t('planning.conversations.label')}
+                </Text>
+              </View>
+            )}
           </Pressable>
         </View>
         <ScrollView
@@ -173,7 +210,10 @@ function PlannerScreen({ navigation }: Properties) {
               media.remove();
             }}
             onSend={() => {
-              if (media.asset || draft.trim()) open(draft.trim() || undefined);
+              if (media.asset || draft.trim()) {
+                open(draft.trim() || undefined);
+                setDraft('');
+              }
             }}
             onVoice={() => {
               void media.voice();

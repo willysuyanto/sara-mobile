@@ -63,7 +63,7 @@ it('lets users choose a suggestion, edit it, and open a local conversation', () 
   expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerChat, {
     message: 'Review materi APPL besok jam 10 pagi',
   });
-  expect(composer).toHaveDisplayValue('Review materi APPL besok jam 10 pagi');
+  expect(composer).toHaveDisplayValue('');
 });
 
 it('disables an empty send and preserves text when the attachment sheet is cancelled', () => {
@@ -82,7 +82,13 @@ it('disables an empty send and preserves text when the attachment sheet is cance
   expect(navigation.navigate).not.toHaveBeenCalled();
 });
 
-it('exposes all nine review scenarios only after long pressing the role label', () => {
+it('opens the conversation list from the header chip', () => {
+  renderPlanner();
+  fireEvent.press(screen.getByRole('button', { name: 'Percakapan' }));
+  expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerConversations);
+});
+
+it('exposes all nine review scenarios only after long pressing the header chip', () => {
   renderPlanner();
   expect(screen.queryByText('Planning Agent · Pratinjau UI')).toBeNull();
   fireEvent(screen.getByTestId('planner-review-trigger'), 'longPress');
@@ -127,7 +133,7 @@ it('uses the reference headline, small labels, and composer typography', () => {
     fontSize: 24,
     lineHeight: 32,
   });
-  expect(screen.getByText('Asisten SARA')).toHaveStyle({
+  expect(screen.getByText('Percakapan')).toHaveStyle({
     fontFamily: 'SourceSans3SemiBold',
     fontSize: 12,
     lineHeight: 16,
