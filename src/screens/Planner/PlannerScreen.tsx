@@ -48,7 +48,7 @@ function PlannerScreen({ navigation }: Properties) {
   const media = usePlannerMedia(navigation);
   const open = (message?: string) => {
     Keyboard.dismiss();
-    navigation.navigate(Paths.PlannerChat, {
+    navigation.push(Paths.PlannerChat, {
       media: media.take(),
       message,
     });

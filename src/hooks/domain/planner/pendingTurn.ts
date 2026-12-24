@@ -12,9 +12,16 @@ import * as z from 'zod';
 
 import { getApiBaseUrl } from '@/services/instance';
 
+import { attachmentReviewSchema, MAX_BATCH_ITEMS } from './schema';
+
 const keychain = { service: 'sara.planner.pending-v2' };
 const pendingSchema = z.object({
   action: z.enum(['message', 'confirm']),
+  attachmentIds: z.array(z.uuid()).max(MAX_BATCH_ITEMS).optional(),
+  attachmentReviews: z
+    .array(attachmentReviewSchema)
+    .max(MAX_BATCH_ITEMS)
+    .optional(),
   clientTurnId: z.uuid(),
   confirmation: z
     .object({
@@ -29,7 +36,7 @@ const pendingSchema = z.object({
     })
     .optional(),
   conversationId: z.uuid().nullable(),
-  locale: z.literal('id-ID').optional(),
+  locale: z.enum(['en-EN', 'id-ID']).optional(),
   text: z.string().optional(),
   timeZone: z.string().optional(),
 });

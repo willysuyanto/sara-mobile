@@ -31,6 +31,8 @@ import {
 type Navigation = {
   addListener: (event: 'blur' | 'focus', callback: () => void) => () => void;
 };
+const MAX_IMAGE_DIMENSION = 3000;
+const IMAGE_QUALITY = 0.8;
 const TIMER_INTERVAL = 1000;
 // Stop before the 60-second API boundary to leave room for native stop latency.
 const RECORDING_LIMIT = 59_000;
@@ -85,6 +87,10 @@ export default function usePlannerMedia(
     },
     [discard],
   );
+
+  const remove = useCallback(() => {
+    void replace();
+  }, [replace]);
 
   const stop = useCallback(async () => {
     if (!recorder.current) return;
@@ -203,7 +209,10 @@ export default function usePlannerMedia(
           assetRepresentationMode: 'compatible',
           includeBase64: false,
           includeExtra: false,
+          maxHeight: MAX_IMAGE_DIMENSION,
+          maxWidth: MAX_IMAGE_DIMENSION,
           mediaType: 'photo',
+          quality: IMAGE_QUALITY,
           saveToPhotos: false,
           selectionLimit: 1,
         } as const;
@@ -315,9 +324,7 @@ export default function usePlannerMedia(
     },
     problem,
     recording,
-    remove: () => {
-      void replace();
-    },
+    remove,
     seconds,
     settings: async () => {
       try {

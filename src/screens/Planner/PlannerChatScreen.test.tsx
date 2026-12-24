@@ -38,7 +38,7 @@ jest.mock('@/hooks/domain/planner/pendingTurn', () => ({
   writePending: jest.fn(),
 }));
 jest.mock('@/hooks/domain/planner/plannerService', () => ({
-  PlannerServices: { extract: jest.fn() },
+  PlannerServices: { attach: jest.fn() },
   plannerTimeZone: () => 'Asia/Jakarta',
 }));
 const unsubscribe = () => {};

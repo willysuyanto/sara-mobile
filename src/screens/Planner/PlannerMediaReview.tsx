@@ -1,10 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { TextInput } from 'react-native';
 
-import {
-  MAX_BATCH_TEXT_LENGTH,
-  MAX_COMMAND_LENGTH,
-} from '@/hooks/domain/planner/schema';
+import { MAX_BATCH_TEXT_LENGTH } from '@/hooks/domain/planner/schema';
 import { useTheme } from '@/theme';
 import { textStyles } from '@/theme/tokens';
 
@@ -30,7 +27,7 @@ export default function PlannerMediaReview({
 }: Properties) {
   const { t } = useTranslation();
   const { borders, colors, gutters } = useTheme();
-  const maximum = MAX_COMMAND_LENGTH;
+  const maximum = MAX_BATCH_TEXT_LENGTH;
   return (
     <BottomSheet
       onClose={onClose}
@@ -46,7 +43,7 @@ export default function PlannerMediaReview({
       <TextInput
         accessibilityLabel={t('planning.api.reviewTitle')}
         editable={!busy}
-        maxLength={MAX_BATCH_TEXT_LENGTH}
+        maxLength={maximum}
         multiline
         onChangeText={onText}
         selectionColor={colors.actionPrimary}
@@ -78,7 +75,7 @@ export default function PlannerMediaReview({
       </Text>
       <Button
         disabled={
-          busy || !text || text.trim().length < 4 || text.length > maximum
+          busy || !text || text.trim().length === 0 || text.length > maximum
         }
         fullWidth
         label={t('planning.api.useReviewed')}

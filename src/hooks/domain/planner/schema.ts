@@ -145,6 +145,22 @@ export const extractionSchema = z.object({
   requiresReview: z.literal(true),
   sourceType: z.enum(['IMAGE', 'DOCUMENT']),
 });
+export const attachmentSchema = extractionSchema.extend({
+  attachmentId: z.uuid(),
+  expiresAt: timestamp,
+  sourceType: z.enum(['IMAGE', 'DOCUMENT', 'VOICE']),
+});
+export const conversationTextSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_BATCH_TEXT_LENGTH);
+export const attachmentReviewSchema = z.object({
+  attachmentId: z.uuid(),
+  extractedText: conversationTextSchema,
+});
+export type AttachmentReview = z.infer<typeof attachmentReviewSchema>;
+export type PlannerAttachment = z.infer<typeof attachmentSchema>;
 export const commandSchema = z.string().trim().min(4).max(MAX_COMMAND_LENGTH);
 export const batchCommandSchema = z
   .string()

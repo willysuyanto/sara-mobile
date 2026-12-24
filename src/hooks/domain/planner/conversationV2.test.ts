@@ -96,3 +96,23 @@ it('loads a page of conversation summaries using the server pagination', async (
     }),
   );
 });
+
+it('deletes an owned conversation through the authenticated V2 endpoint', async () => {
+  request.mockResolvedValueOnce(undefined);
+  await expect(
+    ConversationV2.delete(plannerIds.conversation),
+  ).resolves.toBeUndefined();
+  expect(request).toHaveBeenCalledWith(
+    `v2/ai/conversations/${plannerIds.conversation}`,
+    expect.objectContaining({ method: 'delete' }),
+  );
+});
+
+it('rejects an unexpected delete response instead of reporting success', async () => {
+  request.mockResolvedValueOnce({ success: false });
+  await expect(
+    ConversationV2.delete(plannerIds.conversation),
+  ).rejects.toMatchObject({
+    code: 'INVALID_PLANNER_RESPONSE',
+  });
+});

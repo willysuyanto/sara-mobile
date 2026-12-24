@@ -7,6 +7,7 @@ import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { requestWithAuth } from '@/hooks/domain/auth/session';
 
 import {
+  attachmentSchema,
   batchCommandSchema,
   batchConfirmationSchema,
   batchSchema,
@@ -42,7 +43,37 @@ function parse<T>(schema: z.ZodType<T>, body: unknown) {
     });
   return result.data;
 }
+async function readPlannerBytes(source: PlannerSource, signal?: AbortSignal) {
+  const maximum = source.kind === 'audio' ? MAX_AUDIO_BYTES : MAX_MEDIA_BYTES;
+  const stat = await FileSystem.stat(source.uri);
+  if (!Number.isFinite(stat.size) || stat.size === 0 || stat.size > maximum)
+    throw new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
+      code: 'MEDIA_TOO_LARGE',
+    });
+  const encoded = await FileSystem.readFile(source.uri, 'base64');
+  const raw = Uint8Array.from(
+    atob(encoded),
+    (character) => character.codePointAt(0) ?? 0,
+  );
+  if (raw.byteLength !== stat.size || raw.byteLength > maximum)
+    throw new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
+      code: 'MEDIA_TOO_LARGE',
+    });
+  if (signal?.aborted) throw new AuthApiError(0, 'common_error');
+  return raw.buffer;
+}
 export const PlannerServices = {
+  attach: async (source: PlannerSource, signal?: AbortSignal) =>
+    parse(
+      envelope(attachmentSchema),
+      await requestWithAuth('v2/ai/attachments', {
+        body: await readPlannerBytes(source, signal),
+        contentType: source.mime,
+        method: 'post',
+        signal,
+        timeout: REQUEST_TIMEOUT,
+      }),
+    ).data,
   batch: async (text: string, timeZone: string, signal?: AbortSignal) =>
     parse(
       envelope(batchSchema),
@@ -141,22 +172,7 @@ export const PlannerServices = {
       }),
     ).data,
   extract: async (source: PlannerSource, signal?: AbortSignal) => {
-    const maximum = source.kind === 'audio' ? MAX_AUDIO_BYTES : MAX_MEDIA_BYTES;
-    const stat = await FileSystem.stat(source.uri);
-    if (!Number.isFinite(stat.size) || stat.size === 0 || stat.size > maximum)
-      throw new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
-        code: 'MEDIA_TOO_LARGE',
-      });
-    const encoded = await FileSystem.readFile(source.uri, 'base64');
-    const raw = Uint8Array.from(
-      atob(encoded),
-      (character) => character.codePointAt(0) ?? 0,
-    );
-    if (raw.byteLength !== stat.size || raw.byteLength > maximum)
-      throw new AuthApiError(INVALID_INPUT_STATUS, 'common_error', {
-        code: 'MEDIA_TOO_LARGE',
-      });
-    if (signal?.aborted) throw new AuthApiError(0, 'common_error');
+    const raw = await readPlannerBytes(source, signal);
     const path =
       source.kind === 'audio'
         ? 'audio/transcribe'
@@ -164,7 +180,7 @@ export const PlannerServices = {
           ? 'image/extract'
           : 'document/extract';
     const body = await requestWithAuth(`ai/${path}`, {
-      body: raw.buffer,
+      body: raw,
       contentType: source.mime,
       method: 'post',
       signal,

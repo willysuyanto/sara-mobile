@@ -23,7 +23,7 @@ type Properties = {
 };
 const INPUT_MIN_HEIGHT = 24;
 const INPUT_MAX_HEIGHT = 144;
-const MAX_MESSAGE_LENGTH = 500;
+const MAX_MESSAGE_LENGTH = 4096;
 const THUMBNAIL_SIZE = 40;
 
 function ChatComposer({

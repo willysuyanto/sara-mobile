@@ -1,3 +1,5 @@
+import type { AttachmentReview } from './schema';
+
 import * as z from 'zod';
 
 import { AuthApiError } from '@/hooks/domain/auth/authService';
@@ -80,6 +82,8 @@ export type ConversationDetail = z.infer<typeof detail>;
 export type ConversationThread = z.infer<typeof thread>;
 export type ConversationTurn = {
   action: 'confirm' | 'message';
+  attachmentIds?: string[];
+  attachmentReviews?: AttachmentReview[];
   clientTurnId: string;
   confirmation?: {
     draftVersion: number;
@@ -87,7 +91,7 @@ export type ConversationTurn = {
     overrides?: z.infer<typeof optionSchema>;
   };
   conversationId: null | string;
-  locale?: 'id-ID';
+  locale?: 'en-EN' | 'id-ID';
   text?: string;
   timeZone?: string;
 };
@@ -104,6 +108,16 @@ const envelope = <T extends z.ZodType>(schema: T) =>
   z.object({ data: schema, success: z.literal(true) });
 const TIMEOUT = 60_000;
 export const ConversationV2 = {
+  delete: async (id: string, signal?: AbortSignal) => {
+    parse(
+      z.undefined(),
+      await requestWithAuth(`v2/ai/conversations/${id}`, {
+        method: 'delete',
+        signal,
+        timeout: TIMEOUT,
+      }),
+    );
+  },
   detail: async (id: string, signal?: AbortSignal) =>
     parse(
       envelope(detail),

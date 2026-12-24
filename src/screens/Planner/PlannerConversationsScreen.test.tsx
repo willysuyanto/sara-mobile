@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useSession } from '@/hooks/domain/auth/session';
 import { ConversationV2 } from '@/hooks/domain/planner/conversationV2';
+import { readPending } from '@/hooks/domain/planner/pendingTurn';
 import { Paths } from '@/navigation/paths';
 import i18n from '@/translations';
 
@@ -23,7 +24,10 @@ jest.mock('@react-navigation/native', () => ({
   },
 }));
 jest.mock('@/hooks/domain/planner/conversationV2', () => ({
-  ConversationV2: { list: jest.fn() },
+  ConversationV2: { delete: jest.fn(), list: jest.fn() },
+}));
+jest.mock('@/hooks/domain/planner/pendingTurn', () => ({
+  readPending: jest.fn(),
 }));
 const PAGE_SIZE = 20;
 
@@ -57,7 +61,7 @@ it('searches loaded titles and opens the selected conversation', async () => {
       user: { email: 'jane@example.test', id: 1, name: 'Jane' },
     },
   });
-  const navigation = { goBack: jest.fn(), navigate: jest.fn() };
+  const navigation = { goBack: jest.fn(), push: jest.fn() };
   const { unmount } = render(
     <PlannerConversationsScreen
       {...({ navigation } as unknown as ComponentProps<
@@ -75,7 +79,7 @@ it('searches loaded titles and opens the selected conversation', async () => {
   );
   expect(screen.queryByText('Rapat')).toBeNull();
   fireEvent.press(screen.getByText('Belajar'));
-  expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerChat, {
+  expect(navigation.push).toHaveBeenCalledWith(Paths.PlannerChat, {
     conversationId: plannerIds.conversation,
   });
   fireEvent.changeText(
@@ -87,6 +91,39 @@ it('searches loaded titles and opens the selected conversation', async () => {
   });
   expect(screen.getByRole('header', { name: /Today ·/ })).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: /Yesterday ·/ })).toBeOnTheScreen();
+  await act(async () => {
+    await i18n.changeLanguage('id-ID');
+  });
+  fireEvent.press(screen.getByRole('button', { name: 'Hapus chat: Belajar' }));
+  expect(screen.getByText('Hapus percakapan?')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Batal' }));
+  expect(ConversationV2.delete).not.toHaveBeenCalled();
+  jest.mocked(readPending).mockResolvedValueOnce({
+    action: 'message',
+    clientTurnId: plannerIds.firstItem,
+    conversationId: plannerIds.conversation,
+    text: 'Belajar',
+  });
+  fireEvent.press(screen.getByRole('button', { name: 'Hapus chat: Belajar' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Hapus chat' }));
+  expect(
+    await screen.findByText(/Selesaikan atau coba ulang/),
+  ).toBeOnTheScreen();
+  expect(ConversationV2.delete).not.toHaveBeenCalled();
+  jest.mocked(readPending).mockResolvedValueOnce(undefined);
+  jest.mocked(ConversationV2.delete).mockResolvedValueOnce(undefined);
+  jest.mocked(ConversationV2.list).mockResolvedValueOnce({
+    data: [],
+    pagination: { count: 0, limit: PAGE_SIZE, offset: 0 },
+    success: true,
+  });
+  fireEvent.press(screen.getByRole('button', { name: 'Hapus chat' }));
+  expect(
+    await screen.findByText('Tidak ada percakapan ditemukan.'),
+  ).toBeOnTheScreen();
+  expect(ConversationV2.delete).toHaveBeenCalledWith(plannerIds.conversation);
+  fireEvent.press(screen.getByRole('button', { name: 'Percakapan baru' }));
+  expect(navigation.push).toHaveBeenLastCalledWith(Paths.PlannerChat, {});
   unmount();
   useSession.setState(useSession.getInitialState());
   await i18n.changeLanguage('id-ID');
