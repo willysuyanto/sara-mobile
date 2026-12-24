@@ -28,6 +28,7 @@ import MultiDraftCard from './components/MultiDraftCard';
 import PlanCard from './components/PlanCard';
 import QuickReplies from './components/QuickReplies';
 import { formatPlan, formatPlannerTime } from './formatPlan';
+import { localizeAssistantMessage } from './localizeAssistantMessage';
 import { plannerErrorKey } from './plannerError';
 import PlannerMediaOverlays from './PlannerMediaOverlays';
 import PlannerMediaReview from './PlannerMediaReview';
@@ -51,6 +52,13 @@ export default function PlannerChatScreen({
     source: route.params?.media,
   });
   const media = usePlannerMedia(navigation, route.params?.media);
+  const selectedMediaUri = media.asset?.uri;
+  const removeAttachment = media.remove;
+
+  useEffect(() => {
+    if (agent.acceptedMediaUri && selectedMediaUri === agent.acceptedMediaUri)
+      removeAttachment();
+  }, [agent.acceptedMediaUri, selectedMediaUri, removeAttachment]);
   const [reviewMenu, setReviewMenu] = useState(false);
   const [leaveAction, setLeaveAction] = useState<NavigationAction>();
   const [waitForSave, setWaitForSave] = useState(false);
@@ -110,7 +118,9 @@ export default function PlannerChatScreen({
           t,
         )
       : undefined;
-  const canReviewText = !busy && !agent.confirmationPending;
+  const canReviewText = !busy && !agent.composerBlocked;
+  const canRetryAttachment =
+    !!media.asset && !busy && !agent.composerBlocked && !agent.retryBlocked;
 
   return (
     <SafeScreen style={backgrounds.backgroundPrimary}>
@@ -179,7 +189,11 @@ export default function PlannerChatScreen({
               attachmentName={message.attachmentName}
               key={message.id}
               sender={message.sender}
-              text={message.text}
+              text={
+                message.sender === 'sara'
+                  ? localizeAssistantMessage(message.text, locale)
+                  : message.text
+              }
             />
           ))}
           {agent.historyLimited ? (
@@ -364,11 +378,13 @@ export default function PlannerChatScreen({
                 indented={false}
                 replies={[
                   {
-                    disabled: !agent.canRetry,
+                    disabled: !agent.canRetry && !canRetryAttachment,
                     id: 'retry',
                     label: t('planning.retry'),
                     onPress: () => {
-                      agent.retry();
+                      if (agent.canRetry) agent.retry();
+                      else if (canRetryAttachment && media.asset)
+                        agent.extract(media.asset);
                     },
                   },
                   {
@@ -418,6 +434,7 @@ export default function PlannerChatScreen({
               media.openSheet();
             }}
             onRemoveAttachment={() => {
+              agent.discardReview();
               media.remove();
             }}
             onSend={send}
@@ -441,7 +458,7 @@ export default function PlannerChatScreen({
           agent.closeReview();
         }}
         onSubmit={() => {
-          if (agent.submitReview()) media.remove();
+          agent.submitReview();
         }}
         onText={(text) => {
           agent.setReview(text);

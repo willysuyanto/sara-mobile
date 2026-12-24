@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { useSession } from '@/hooks/domain/auth/session';
+import { HistoryQueryKey } from '@/hooks/domain/history/useHistory';
+import i18n from '@/translations';
 
 import {
   plannerCommand,
@@ -11,7 +13,7 @@ import {
   plannerPreviewFixture,
   plannerSavedFixture,
 } from '@/tests/fixtures/plannerApi';
-import TestAppWrapper from '@/tests/TestAppWrapper';
+import TestAppWrapper, { testQueryClient } from '@/tests/TestAppWrapper';
 
 import { ConversationV2 } from './conversationV2';
 import { clearPending, readPending, writePending } from './pendingTurn';
@@ -28,12 +30,21 @@ jest.mock('./pendingTurn', () => ({
   writePending: jest.fn(),
 }));
 jest.mock('./plannerService', () => ({
-  PlannerServices: { extract: jest.fn() },
+  PlannerServices: { attach: jest.fn() },
   plannerTimeZone: () => 'Asia/Jakarta',
 }));
 const service = jest.mocked(ConversationV2);
 const HISTORY_LIMIT = 101;
-const OVERSIZED_LENGTH = 501;
+const OVERSIZED_LENGTH = 4097;
+const LONG_LENGTH = 4096;
+const ATTACHMENT_NOT_FOUND = 404;
+const attachmentFixture = () => ({
+  attachmentId: plannerIds.firstItem,
+  expiresAt: plannerPreviewFixture().expiresAt,
+  extractedText: 'Agenda rapat besok',
+  requiresReview: true as const,
+  sourceType: 'DOCUMENT' as const,
+});
 const SERVICE_UNAVAILABLE = 503;
 const preview = () => ({
   ...plannerPreviewFixture(),
@@ -115,6 +126,7 @@ it('sends contextual messages and only saves after explicit confirmation', async
   await waitFor(() => {
     expect(result.current.canConfirm).toBe(true);
   });
+  testQueryClient.setQueryData([HistoryQueryKey.timeline], []);
   service.turn.mockResolvedValueOnce({
     ...response(),
     saved: [plannerSavedFixture],
@@ -125,6 +137,9 @@ it('sends contextual messages and only saves after explicit confirmation', async
   });
   await waitFor(() => {
     expect(result.current.saved).toEqual([plannerSavedFixture]);
+    expect(
+      testQueryClient.getQueryState([HistoryQueryKey.timeline])?.isInvalidated,
+    ).toBe(true);
   });
   expect(service.turn).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -199,10 +214,10 @@ it('loads a conversation and warns when the server returns its history limit', a
   expect(result.current.canConfirm).toBe(true);
 });
 
-it('requires extracted text to be reviewed and refuses oversized text', async () => {
+it('preserves caption and submits edited OCR separately from the attachment ID', async () => {
   jest
-    .mocked(PlannerServices.extract)
-    .mockResolvedValue('x'.repeat(OVERSIZED_LENGTH));
+    .mocked(PlannerServices.attach)
+    .mockResolvedValueOnce(attachmentFixture());
   const { result } = renderHook(
     () =>
       usePlanningAgent({
@@ -215,25 +230,126 @@ it('requires extracted text to be reviewed and refuses oversized text', async ()
     expect(result.current.reviewOpen).toBe(true);
   });
   act(() => {
+    result.current.setReview('x'.repeat(OVERSIZED_LENGTH));
+  });
+  act(() => {
     expect(result.current.submitReview()).toBe(false);
   });
   expect(service.turn).not.toHaveBeenCalled();
+  const reviewed = 'x'.repeat(LONG_LENGTH);
   act(() => {
-    result.current.setReview('Buat jadwal belajar besok');
+    result.current.setReview(reviewed);
   });
   act(() => {
     expect(result.current.submitReview()).toBe(true);
   });
-  expect(result.current.input).toBe('Catatan tambahan');
   await waitFor(() => {
-    expect(service.turn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'message',
-        text: 'Buat jadwal belajar besok',
-      }),
-      expect.anything(),
-    );
+    expect(result.current.acceptedMediaUri).toBe(plannerMediaFixture.uri);
   });
+  expect(service.turn).toHaveBeenCalledWith(
+    expect.objectContaining({
+      action: 'message',
+      attachmentIds: [plannerIds.firstItem],
+      attachmentReviews: [
+        { attachmentId: plannerIds.firstItem, extractedText: reviewed },
+      ],
+      text: 'Catatan tambahan',
+    }),
+    expect.anything(),
+  );
+  expect(result.current.saved).toEqual([]);
+});
+
+it('sends unedited attachment without caption or redundant OCR and retries the exact turn', async () => {
+  jest
+    .mocked(PlannerServices.attach)
+    .mockResolvedValueOnce(attachmentFixture());
+  service.turn.mockRejectedValueOnce(
+    new AuthApiError(SERVICE_UNAVAILABLE, 'common_error', {
+      code: 'NLP_TIMEOUT',
+    }),
+  );
+  const { result } = renderHook(
+    () => usePlanningAgent({ source: plannerMediaFixture }),
+    { wrapper: TestAppWrapper },
+  );
+  await waitFor(() => {
+    expect(result.current.reviewOpen).toBe(true);
+  });
+  act(() => {
+    expect(result.current.submitReview()).toBe(true);
+  });
+  await waitFor(() => {
+    expect(result.current.canRetry).toBe(true);
+  });
+  const request = service.turn.mock.calls[0][0];
+  expect(request.attachmentIds).toEqual([plannerIds.firstItem]);
+  expect(request.attachmentReviews).toBeUndefined();
+  expect(request.text).toBeUndefined();
+  expect(result.current.acceptedMediaUri).toBeUndefined();
+  act(() => {
+    result.current.retry();
+  });
+  await waitFor(() => {
+    expect(result.current.acceptedMediaUri).toBe(plannerMediaFixture.uri);
+  });
+  expect(service.turn.mock.calls[1][0]).toEqual(request);
+  expect(PlannerServices.attach).toHaveBeenCalledTimes(1);
+});
+
+it('restores caption and allows a new upload on an expired attachment error', async () => {
+  jest.mocked(PlannerServices.attach).mockResolvedValue(attachmentFixture());
+  service.turn.mockRejectedValueOnce(
+    new AuthApiError(ATTACHMENT_NOT_FOUND, 'common_error', {
+      code: 'ATTACHMENT_NOT_FOUND',
+    }),
+  );
+  const { result } = renderHook(
+    () =>
+      usePlanningAgent({ message: 'Jam 5 sore', source: plannerMediaFixture }),
+    { wrapper: TestAppWrapper },
+  );
+  await waitFor(() => {
+    expect(result.current.reviewOpen).toBe(true);
+  });
+  act(() => {
+    expect(result.current.submitReview()).toBe(true);
+  });
+  await waitFor(() => {
+    expect(result.current.error?.code).toBe('ATTACHMENT_NOT_FOUND');
+  });
+  expect(result.current.input).toBe('Jam 5 sore');
+  expect(result.current.acceptedMediaUri).toBeUndefined();
+  expect(result.current.canRetry).toBe(false);
+  act(() => {
+    result.current.extract(plannerMediaFixture);
+  });
+  await waitFor(() => {
+    expect(PlannerServices.attach).toHaveBeenCalledTimes(2);
+  });
+});
+
+it('accepts short Indonesian replies and long agenda messages', async () => {
+  const { result } = renderHook(() => usePlanningAgent({ message: 'Iya' }), {
+    wrapper: TestAppWrapper,
+  });
+  await waitFor(() => {
+    expect(result.current.canConfirm).toBe(true);
+  });
+  expect(service.turn).toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'message', text: 'Iya' }),
+    expect.anything(),
+  );
+  act(() => {
+    result.current.send('x'.repeat(LONG_LENGTH));
+  });
+  await waitFor(() => {
+    expect(service.turn).toHaveBeenCalledTimes(2);
+  });
+  expect(service.turn).toHaveBeenLastCalledWith(
+    expect.objectContaining({ text: 'x'.repeat(LONG_LENGTH) }),
+    expect.anything(),
+  );
 });
 
 it('opens the requested conversation while an earlier turn awaits retry', async () => {
@@ -294,4 +410,108 @@ it('does not send a pending request after the account changes', async () => {
     await Promise.resolve();
   });
   expect(service.turn).not.toHaveBeenCalled();
+});
+
+it('uses the selected language on new turns without modifying the pending payload', async () => {
+  await i18n.changeLanguage('en-EN');
+  try {
+    const { result } = renderHook(
+      () => usePlanningAgent({ message: plannerCommand }),
+      { wrapper: TestAppWrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.canConfirm).toBe(true);
+    });
+    expect(service.turn).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: 'en-EN', text: plannerCommand }),
+      expect.anything(),
+    );
+    act(() => {
+      result.current.confirm();
+    });
+    await waitFor(() => {
+      expect(service.turn).toHaveBeenLastCalledWith(
+        expect.objectContaining({ action: 'confirm', locale: 'en-EN' }),
+        expect.anything(),
+      );
+    });
+  } finally {
+    await act(async () => {
+      await i18n.changeLanguage('id-ID');
+    });
+  }
+});
+
+it('keeps a new chat empty while recovering an unrelated earlier turn', async () => {
+  const previous = {
+    action: 'message' as const,
+    clientTurnId: plannerIds.firstItem,
+    conversationId: plannerIds.conversation,
+    text: plannerCommand,
+  };
+  jest.mocked(readPending).mockResolvedValueOnce(previous);
+  const { result } = renderHook(() => usePlanningAgent({}), {
+    wrapper: TestAppWrapper,
+  });
+  await waitFor(() => {
+    expect(result.current.canRetry).toBe(true);
+  });
+  expect(result.current.pendingOther).toBe(true);
+  expect(result.current.messages).toEqual([]);
+  expect(service.detail).not.toHaveBeenCalled();
+  act(() => {
+    result.current.retry();
+  });
+  await waitFor(() => {
+    expect(result.current.composerBlocked).toBe(false);
+  });
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.workspace).toBeUndefined();
+  act(() => {
+    result.current.send('Rencana baru');
+  });
+  await waitFor(() => {
+    expect(service.turn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ conversationId: null, text: 'Rencana baru' }),
+      expect.anything(),
+    );
+  });
+});
+
+it('does not reopen a previously unsent new conversation in a fresh chat', async () => {
+  const previous = {
+    action: 'message' as const,
+    clientTurnId: plannerIds.firstItem,
+    conversationId: null,
+    text: plannerCommand,
+  };
+  jest.mocked(readPending).mockResolvedValueOnce(previous);
+  const { result } = renderHook(
+    () => usePlanningAgent({ message: 'Rencana baru' }),
+    { wrapper: TestAppWrapper },
+  );
+  await waitFor(() => {
+    expect(result.current.canRetry).toBe(true);
+  });
+  expect(result.current.pendingOther).toBe(true);
+  act(() => {
+    result.current.retry();
+  });
+  await waitFor(() => {
+    expect(result.current.composerBlocked).toBe(false);
+  });
+  expect(service.turn).toHaveBeenCalledWith(previous, expect.anything());
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.workspace).toBeUndefined();
+  expect(result.current.input).toBe('Rencana baru');
+  expect(service.detail).not.toHaveBeenCalled();
+  act(() => {
+    result.current.send('Rencana baru');
+  });
+  await waitFor(() => {
+    expect(service.turn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ conversationId: null, text: 'Rencana baru' }),
+      expect.anything(),
+    );
+  });
 });

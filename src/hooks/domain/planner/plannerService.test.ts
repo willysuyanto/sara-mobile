@@ -205,3 +205,40 @@ it('rejects malformed responses and oversized files instead of inventing a succe
   ).rejects.toMatchObject({ code: 'MEDIA_TOO_LARGE' });
   expect(file.read).not.toHaveBeenCalled();
 });
+
+it.each([
+  { kind: 'image', mime: 'image/jpeg', sourceType: 'IMAGE' },
+  { kind: 'document', mime: 'application/pdf', sourceType: 'DOCUMENT' },
+  { kind: 'audio', mime: 'audio/wav', sourceType: 'VOICE' },
+] as const)(
+  'uploads $kind to the v2 attachment endpoint as original bytes',
+  async ({ kind, mime, sourceType }) => {
+    const bytes = Buffer.from('original file');
+    file.stat.mockResolvedValueOnce({
+      filename: 'clip',
+      lastModified: 0,
+      path: '/cache/file',
+      size: bytes.length,
+      type: 'file',
+    });
+    file.read.mockResolvedValueOnce(bytes.toString('base64'));
+    const attachment = {
+      attachmentId: plannerIds.firstItem,
+      expiresAt: plannerPreviewFixture().expiresAt,
+      extractedText: plannerCommand,
+      requiresReview: true,
+      sourceType,
+    };
+    request.mockResolvedValueOnce({ data: attachment, success: true });
+    await expect(
+      PlannerServices.attach({ ...plannerMediaFixture, kind, mime }),
+    ).resolves.toEqual(attachment);
+    expect(request.mock.lastCall?.[0]).toBe('v2/ai/attachments');
+    const options = request.mock.lastCall?.[1];
+    expect(options?.contentType).toBe(mime);
+    expect(options?.json).toBeUndefined();
+    expect(new Uint8Array(options?.body ?? new ArrayBuffer(0))).toEqual(
+      new Uint8Array(bytes),
+    );
+  },
+);

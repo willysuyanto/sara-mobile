@@ -21,6 +21,7 @@ const unsubscribe = () => {};
 const navigation = {
   addListener: jest.fn(() => unsubscribe),
   navigate: jest.fn(),
+  push: jest.fn(),
 };
 const renderPlanner = () =>
   render(
@@ -60,7 +61,7 @@ it('lets users choose a suggestion, edit it, and open a local conversation', () 
   );
   fireEvent.changeText(composer, 'Review materi APPL besok jam 10 pagi');
   fireEvent.press(screen.getByRole('button', { name: 'Kirim rencana' }));
-  expect(navigation.navigate).toHaveBeenCalledWith(Paths.PlannerChat, {
+  expect(navigation.push).toHaveBeenCalledWith(Paths.PlannerChat, {
     message: 'Review materi APPL besok jam 10 pagi',
   });
   expect(composer).toHaveDisplayValue('');
@@ -79,7 +80,7 @@ it('disables an empty send and preserves text when the attachment sheet is cance
   expect(screen.getByTestId('planner-input')).toHaveDisplayValue(
     'Draf belum selesai',
   );
-  expect(navigation.navigate).not.toHaveBeenCalled();
+  expect(navigation.push).not.toHaveBeenCalled();
 });
 
 it('opens the conversation list from the header chip', () => {
@@ -107,7 +108,7 @@ it('transfers real attachment ownership to live chat rather than a fixture scena
   expect(await screen.findByText('Lecture notes.pdf')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Kirim rencana' }));
   const chatCall = jest
-    .mocked(navigation.navigate)
+    .mocked(navigation.push)
     .mock.calls.find(([name]) => name === Paths.PlannerChat);
   expect(chatCall?.[1]).toEqual(
     expect.objectContaining({

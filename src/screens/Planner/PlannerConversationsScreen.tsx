@@ -4,9 +4,11 @@ import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
+import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { useSession } from '@/hooks/domain/auth/session';
 import { ConversationV2 } from '@/hooks/domain/planner/conversationV2';
 import type { ConversationThread } from '@/hooks/domain/planner/conversationV2';
+import { readPending } from '@/hooks/domain/planner/pendingTurn';
 import { Paths } from '@/navigation/paths';
 import type { RootScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
@@ -14,6 +16,7 @@ import { sizes } from '@/theme/tokens';
 
 import { Button, IconButton, Text } from '@/components/atoms';
 import { SearchInput } from '@/components/molecules';
+import { Dialog } from '@/components/organisms';
 import { SafeScreen } from '@/components/templates';
 
 import { formatDateKey, formatDateShort, formatTimeShort } from '@/utils/date';
@@ -21,7 +24,7 @@ import { formatDateKey, formatDateShort, formatTimeShort } from '@/utils/date';
 const HEADER_HEIGHT = 64;
 const CARD_HEIGHT = 80;
 const ICON_CONTAINER_SIZE = 40;
-const CHEVRON_SIZE = 16;
+const NOT_FOUND = 404;
 
 export default function PlannerConversationsScreen({
   navigation,
@@ -34,6 +37,9 @@ export default function PlannerConversationsScreen({
   );
   const [threads, setThreads] = useState<ConversationThread[]>([]);
   const [query, setQuery] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<ConversationThread>();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailure, setDeleteFailure] = useState<'failed' | 'pending'>();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [more, setMore] = useState(false);
@@ -69,12 +75,50 @@ export default function PlannerConversationsScreen({
   );
   useFocusEffect(
     useCallback(() => {
+      setDeleteTarget(undefined);
+      setDeleteFailure(undefined);
       if (account !== undefined) void load(0);
       return () => {
         controller.current?.abort();
       };
     }, [account, load]),
   );
+  const remove = async () => {
+    if (account === undefined || !deleteTarget || deleting) return;
+    const session = useSession.getState().session;
+    if (session.status !== 'signedIn' || session.user.id !== account) return;
+    setDeleting(true);
+    setDeleteFailure(undefined);
+    try {
+      const pending = await readPending(account);
+      if (useSession.getState().session !== session) return;
+      if (
+        pending &&
+        (!pending.conversationId ||
+          pending.conversationId === deleteTarget.idConversation)
+      ) {
+        setDeleteFailure('pending');
+        return;
+      }
+      try {
+        await ConversationV2.delete(deleteTarget.idConversation);
+      } catch (error) {
+        if (
+          !(error instanceof AuthApiError) ||
+          error.status !== NOT_FOUND ||
+          error.code !== 'CONVERSATION_NOT_FOUND'
+        )
+          throw error;
+      }
+      if (useSession.getState().session !== session) return;
+      setDeleteTarget(undefined);
+      await load(0);
+    } catch {
+      if (useSession.getState().session === session) setDeleteFailure('failed');
+    } finally {
+      setDeleting(false);
+    }
+  };
   const visible = threads.filter((thread) =>
     thread.title
       .toLocaleLowerCase(i18n.language)
@@ -98,6 +142,7 @@ export default function PlannerConversationsScreen({
       >
         <IconButton
           accessibilityLabel={t('common_back')}
+          disabled={deleting}
           icon="chevron-left"
           onPress={() => {
             navigation.goBack();
@@ -156,69 +201,77 @@ export default function PlannerConversationsScreen({
                     {group}
                   </Text>
                 ) : undefined}
-                <Pressable
-                  accessibilityLabel={thread.title}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    navigation.navigate(Paths.PlannerChat, {
-                      conversationId: thread.idConversation,
-                    });
-                  }}
-                  style={({ pressed }) => [
+                <View
+                  style={[
                     layout.row,
                     layout.itemsCenter,
                     borders.rounded_16,
-                    gutters.padding_16,
-                    gutters.gap_12,
+                    gutters.padding_12,
+                    gutters.gap_8,
                     components.elevation1,
                     {
                       backgroundColor: colors.bgSurface,
-                      borderColor: pressed
-                        ? colors.actionPrimary
-                        : colors.borderSubtle,
+                      borderColor: colors.borderSubtle,
                       borderWidth: 1,
                       minHeight: CARD_HEIGHT,
                     },
                   ]}
                 >
-                  <View
+                  <Pressable
+                    accessibilityLabel={thread.title}
+                    accessibilityRole="button"
+                    disabled={deleting}
+                    onPress={() => {
+                      navigation.push(Paths.PlannerChat, {
+                        conversationId: thread.idConversation,
+                      });
+                    }}
                     style={[
+                      layout.flex_1,
+                      layout.row,
                       layout.itemsCenter,
-                      layout.justifyCenter,
-                      borders.rounded_12,
-                      {
-                        backgroundColor: colors.bgSubtle,
-                        height: ICON_CONTAINER_SIZE,
-                        width: ICON_CONTAINER_SIZE,
-                      },
+                      gutters.gap_12,
                     ]}
                   >
-                    <Lucide
-                      accessible={false}
-                      color={colors.actionPrimary}
-                      name="message-circle"
-                      size={sizes.iconMedium}
-                    />
-                  </View>
-                  <View style={[layout.flex_1, layout.row, gutters.gap_8]}>
-                    <Text
-                      numberOfLines={2}
-                      style={layout.flex_1}
-                      variant="label"
+                    <View
+                      style={[
+                        layout.itemsCenter,
+                        layout.justifyCenter,
+                        borders.rounded_12,
+                        {
+                          backgroundColor: colors.bgSubtle,
+                          height: ICON_CONTAINER_SIZE,
+                          width: ICON_CONTAINER_SIZE,
+                        },
+                      ]}
                     >
-                      {thread.title}
-                    </Text>
-                    <Text color="textSupporting" variant="caption">
-                      {formatTimeShort(date, i18n.language)}
-                    </Text>
-                  </View>
-                  <Lucide
-                    accessible={false}
-                    color={colors.textSupporting}
-                    name="chevron-right"
-                    size={CHEVRON_SIZE}
+                      <Lucide
+                        accessible={false}
+                        color={colors.actionPrimary}
+                        name="message-circle"
+                        size={sizes.iconMedium}
+                      />
+                    </View>
+                    <View style={[layout.flex_1, gutters.gap_4]}>
+                      <Text numberOfLines={2} variant="label">
+                        {thread.title}
+                      </Text>
+                      <Text color="textSupporting" variant="caption">
+                        {formatTimeShort(date, i18n.language)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <IconButton
+                    accessibilityLabel={`${t('planning.conversations.delete')}: ${thread.title}`}
+                    disabled={loading || deleting}
+                    icon="trash-2"
+                    onPress={() => {
+                      setDeleteFailure(undefined);
+                      setDeleteTarget(thread);
+                    }}
+                    variant="tertiary"
                   />
-                </Pressable>
+                </View>
               </View>
             );
           })}
@@ -250,6 +303,7 @@ export default function PlannerConversationsScreen({
           ) : undefined}
         </ScrollView>
         <Button
+          disabled={deleting}
           fullWidth
           label={t('planning.conversations.new')}
           leadingIcon={
@@ -261,13 +315,35 @@ export default function PlannerConversationsScreen({
             />
           }
           onPress={() => {
-            navigation.navigate(Paths.PlannerChat);
+            navigation.push(Paths.PlannerChat, {});
           }}
           shape="pill"
           size="lg"
         />
         <View style={gutters.paddingBottom_12} />
       </View>
+      <Dialog
+        cancelLabel={t('planning.conversations.deleteCancel')}
+        confirmLabel={t('planning.conversations.delete')}
+        description={t(
+          deleteFailure === 'pending'
+            ? 'planning.conversations.deletePending'
+            : deleteFailure === 'failed'
+              ? 'planning.conversations.deleteFailed'
+              : 'planning.conversations.deleteBody',
+          { title: deleteTarget?.title ?? '' },
+        )}
+        loading={deleting}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(undefined);
+        }}
+        onConfirm={() => {
+          void remove();
+        }}
+        title={t('planning.conversations.deleteTitle')}
+        tone="destructive"
+        visible={deleteTarget !== undefined}
+      />
     </SafeScreen>
   );
 }

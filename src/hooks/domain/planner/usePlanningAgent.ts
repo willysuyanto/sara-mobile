@@ -1,6 +1,7 @@
 /* eslint-disable unicorn/no-null -- The v2 API uses null for a new conversation. */
 import type { ConversationTurn, ConversationView } from './conversationV2';
 import type {
+  PlannerAttachment,
   PlannerBatch,
   PlannerOption,
   PlannerPreview,
@@ -15,6 +16,8 @@ import { ActivityQueryKey } from '@/hooks/domain/activity/useActivity';
 import { AuthApiError } from '@/hooks/domain/auth/authService';
 import { useSession } from '@/hooks/domain/auth/session';
 import { DashboardQueryKey } from '@/hooks/domain/dashboard/useDashboard';
+import { HistoryQueryKey } from '@/hooks/domain/history/useHistory';
+import i18n from '@/translations';
 
 import { ConversationV2 } from './conversationV2';
 import {
@@ -24,7 +27,7 @@ import {
   writePending,
 } from './pendingTurn';
 import { PlannerServices, plannerTimeZone } from './plannerService';
-import { commandSchema } from './schema';
+import { conversationTextSchema } from './schema';
 
 export type PlannerLimitation = 'mixed' | 'overlap' | 'revision';
 export type PlannerWorkspace =
@@ -44,8 +47,9 @@ const CLIENT_ERROR = 400;
 const SERVER_ERROR = 500;
 const RATE_LIMIT = 429;
 const CONFLICT = 409;
-const shortAcknowledgement =
-  /^(?:ok(?:e|ay)?|baik|sip|siap|setuju|ya|simpan(?: saja)?|lanjut(?:kan)?)[!.?]*$/i;
+
+const replyLocale = (): NonNullable<ConversationTurn['locale']> =>
+  i18n.language === 'en-EN' ? 'en-EN' : 'id-ID';
 
 export default function usePlanningAgent(initial: {
   conversationId?: string;
@@ -65,7 +69,15 @@ export default function usePlanningAgent(initial: {
   const [error, setError] = useState<AuthApiError>();
   const [review, setReview] = useState<string>();
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [reviewSource, setReviewSource] = useState<string>();
+  const [acceptedMediaUri, setAcceptedMediaUri] = useState<string>();
+  const reviewAttachment = useRef<
+    | {
+        attachment: PlannerAttachment;
+        ownerId: number;
+        uri: string;
+      }
+    | undefined
+  >(undefined);
   const [retryBlocked, setRetryBlocked] = useState(false);
   const [expired, setExpired] = useState(false);
   const [limitation, setLimitation] = useState<PlannerLimitation>();
@@ -78,6 +90,7 @@ export default function usePlanningAgent(initial: {
   );
   const draftVersion = useRef<number | undefined>(undefined);
   const pending = useRef<ConversationTurn | undefined>(undefined);
+  const restoredPending = useRef(false);
   const busy = useRef(false);
   const mounted = useRef(true);
   const sequence = useRef(0);
@@ -186,26 +199,46 @@ export default function usePlanningAgent(initial: {
       );
       setError(undefined);
       let accepted = false;
+      const displayedId = thread.current?.id;
+      const belongsToCurrent =
+        request.conversationId === (displayedId ?? null) &&
+        (!restoredPending.current || displayedId !== undefined);
       try {
         if (!retry) {
           await writePending(session.user.id, request);
           pending.current = request;
+          restoredPending.current = false;
           if (!current()) return;
           setPendingState(request);
-          if (request.action === 'message' && request.text)
-            append('user', request.text);
+          if (request.action === 'message')
+            append('user', request.text ?? '[Lampiran]');
         }
         const result = await ConversationV2.turn(request, controller.signal);
         accepted = true;
         if (!current()) return;
         await clearPending();
         pending.current = undefined;
+        restoredPending.current = false;
         if (!current()) return;
         setPendingState(undefined);
-        const displayedId = thread.current?.id;
+        const reviewed = reviewAttachment.current;
+        if (
+          reviewed &&
+          request.attachmentIds?.includes(reviewed.attachment.attachmentId)
+        ) {
+          setAcceptedMediaUri(reviewed.uri);
+          reviewAttachment.current = undefined;
+          setReview(undefined);
+          setReviewOpen(false);
+        }
         const zone =
           thread.current?.timeZone ?? request.timeZone ?? plannerTimeZone();
-        if (!retry || !displayedId || displayedId === result.conversationId) {
+        const retryingOther =
+          retry &&
+          (!belongsToCurrent ||
+            (displayedId !== undefined &&
+              displayedId !== result.conversationId));
+        if (!retryingOther) {
           thread.current = { id: result.conversationId, timeZone: zone };
           apply(result, zone);
         }
@@ -224,10 +257,19 @@ export default function usePlanningAgent(initial: {
             client.invalidateQueries({
               queryKey: [DashboardQueryKey.overview],
             }),
+            client.invalidateQueries({
+              queryKey: [HistoryQueryKey.timeline],
+            }),
           ]);
         }
-        if (retry) {
-          await load(displayedId ?? result.conversationId, controller.signal);
+        if (retry && (!retryingOther || displayedId)) {
+          await load(
+            displayedId ?? result.conversationId,
+            controller.signal,
+          ).catch((error: unknown) => {
+            if (current()) setLoadFailed(true);
+            throw error;
+          });
         }
       } catch (error_) {
         if (!current()) return;
@@ -243,26 +285,32 @@ export default function usePlanningAgent(initial: {
         )
           setInput(request.text);
         if (
-          (failure.status >= CLIENT_ERROR &&
+          !accepted &&
+          ((failure.status >= CLIENT_ERROR &&
             failure.status < SERVER_ERROR &&
             failure.status !== RATE_LIMIT) ||
-          (failure.code === 'CONVERSATION_V2_DISABLED' &&
-            (!thread.current || request.conversationId === thread.current.id))
+            failure.code === 'CONVERSATION_V2_DISABLED')
         ) {
           await clearPending().catch(() => undefined);
           pending.current = undefined;
+          restoredPending.current = false;
+          if (!current()) return;
           setPendingState(undefined);
+          if (request.action === 'message' && belongsToCurrent) {
+            const text = request.text;
+            if (text) setInput((value) => value || text);
+            if (failure.code === 'ATTACHMENT_NOT_FOUND') {
+              reviewAttachment.current = undefined;
+              setReview(undefined);
+              setReviewOpen(false);
+            }
+          }
           if (
-            failure.code === 'CONVERSATION_V2_DISABLED' &&
-            request.text &&
-            (!thread.current || request.conversationId === thread.current.id)
-          )
-            setInput(request.text);
-          if (request.conversationId && failure.status === CONFLICT) {
-            await load(
-              thread.current?.id ?? request.conversationId,
-              controller.signal,
-            ).catch(() => {
+            request.conversationId &&
+            failure.status === CONFLICT &&
+            thread.current?.id === request.conversationId
+          ) {
+            await load(request.conversationId, controller.signal).catch(() => {
               setLoadFailed(true);
             });
           }
@@ -277,19 +325,35 @@ export default function usePlanningAgent(initial: {
   );
   const extract = useCallback(async (source: PlannerSource) => {
     if (busy.current || pending.current) return;
+    const session = useSession.getState().session;
+    if (session.status !== 'signedIn') return;
     busy.current = true;
     const controller = new AbortController();
     abort.current = controller;
+    const current = () =>
+      mounted.current &&
+      !controller.signal.aborted &&
+      useSession.getState().session === session;
     setWorking('extract');
     setError(undefined);
+    reviewAttachment.current = undefined;
+    setReview(undefined);
+    setReviewOpen(false);
     try {
-      const text = await PlannerServices.extract(source, controller.signal);
-      if (!mounted.current || controller.signal.aborted) return;
-      setReview(text);
-      setReviewSource(source.uri);
+      const attachment = await PlannerServices.attach(
+        source,
+        controller.signal,
+      );
+      if (!current()) return;
+      reviewAttachment.current = {
+        attachment,
+        ownerId: session.user.id,
+        uri: source.uri,
+      };
+      setReview(attachment.extractedText);
       setReviewOpen(true);
     } catch (error_) {
-      if (mounted.current && !controller.signal.aborted)
+      if (current())
         setError(
           error_ instanceof AuthApiError
             ? error_
@@ -297,7 +361,7 @@ export default function usePlanningAgent(initial: {
         );
     } finally {
       busy.current = false;
-      if (mounted.current && !controller.signal.aborted) setWorking(undefined);
+      if (current()) setWorking(undefined);
     }
   }, []);
   useEffect(() => {
@@ -317,8 +381,9 @@ export default function usePlanningAgent(initial: {
           setLoadFailed(false);
           if (previous) {
             pending.current = previous;
+            restoredPending.current = true;
             setPendingState(previous);
-            const openId = initial.conversationId ?? previous.conversationId;
+            const openId = initial.conversationId;
             if (openId) await load(openId, controller.signal);
             setError(new AuthApiError(0, 'common_error'));
           } else if (initial.conversationId ?? thread.current?.id) {
@@ -346,16 +411,13 @@ export default function usePlanningAgent(initial: {
         if (!thread.current && initial.source) void extract(initial.source);
         else if (!thread.current && initial.message?.trim()) {
           const text = initial.message.trim();
-          if (
-            commandSchema.safeParse(text).success ||
-            shortAcknowledgement.test(text)
-          ) {
+          if (conversationTextSchema.safeParse(text).success) {
             setInput('');
             void perform({
               action: 'message',
               clientTurnId: newTurnId(),
               conversationId: null,
-              locale: 'id-ID',
+              locale: replyLocale(),
               text,
               timeZone: plannerTimeZone(),
             });
@@ -456,15 +518,13 @@ export default function usePlanningAgent(initial: {
       clientTurnId: newTurnId(),
       confirmation,
       conversationId: thread.current.id,
+      locale: replyLocale(),
     });
   };
   const send = (value: string) => {
     const text = value.trim();
     if (busy.current || pending.current || loadFailed || !text) return;
-    if (
-      !commandSchema.safeParse(text).success &&
-      !shortAcknowledgement.test(text)
-    ) {
+    if (!conversationTextSchema.safeParse(text).success) {
       setError(
         new AuthApiError(INPUT_ERROR, 'common_error', {
           code: 'INVALID_COMMAND',
@@ -477,12 +537,13 @@ export default function usePlanningAgent(initial: {
       action: 'message',
       clientTurnId: newTurnId(),
       conversationId: thread.current?.id ?? null,
-      locale: 'id-ID',
+      locale: replyLocale(),
       text,
       ...(thread.current ? {} : { timeZone: plannerTimeZone() }),
     });
   };
   return {
+    acceptedMediaUri,
     canConfirm,
     canRetry: (!!pendingState || loadFailed) && !working && !retryBlocked,
     choose: (option: PlannerOption) => {
@@ -504,10 +565,25 @@ export default function usePlanningAgent(initial: {
     composerBlocked: !!pendingState || loadFailed,
     confirm,
     confirmationPending,
+    discardReview: () => {
+      if (busy.current || pending.current) return;
+      reviewAttachment.current = undefined;
+      setReview(undefined);
+      setReviewOpen(false);
+    },
     error,
     expired,
     extract: (source: PlannerSource) => {
-      if (reviewSource === source.uri && review !== undefined)
+      if (busy.current || pending.current || loadFailed || retryBlocked) return;
+      const previous = reviewAttachment.current;
+      const session = useSession.getState().session;
+      if (
+        session.status === 'signedIn' &&
+        previous?.ownerId === session.user.id &&
+        previous.uri === source.uri &&
+        Date.parse(previous.attachment.expiresAt) > Date.now() &&
+        review !== undefined
+      )
         setReviewOpen(true);
       else void extract(source);
     },
@@ -519,8 +595,8 @@ export default function usePlanningAgent(initial: {
     options,
     pendingOther:
       !!pendingState &&
-      !!initial.conversationId &&
-      pendingState.conversationId !== initial.conversationId,
+      ((restoredPending.current && !thread.current) ||
+        pendingState.conversationId !== (thread.current?.id ?? null)),
     retry: () => {
       if (pending.current && !retryBlocked) void perform(pending.current, true);
       else if (loadFailed && !busy.current) {
@@ -544,15 +620,49 @@ export default function usePlanningAgent(initial: {
     },
     state,
     submitReview: () => {
+      const reviewed = reviewAttachment.current;
+      const caption = input.trim();
+      const session = useSession.getState().session;
       if (
+        session.status !== 'signedIn' ||
+        reviewed?.ownerId !== session.user.id ||
         review === undefined ||
         busy.current ||
         pending.current ||
-        !commandSchema.safeParse(review).success
+        loadFailed ||
+        !conversationTextSchema.safeParse(review).success ||
+        (caption && !conversationTextSchema.safeParse(caption).success)
       )
         return false;
+      if (Date.parse(reviewed.attachment.expiresAt) <= Date.now()) {
+        reviewAttachment.current = undefined;
+        setReview(undefined);
+        setReviewOpen(false);
+        setError(
+          new AuthApiError(INPUT_ERROR, 'common_error', {
+            code: 'ATTACHMENT_NOT_FOUND',
+          }),
+        );
+        return false;
+      }
+      const text = review.trim();
+      const attachmentId = reviewed.attachment.attachmentId;
       setReviewOpen(false);
-      send(review);
+      setInput((value) => (value.trim() === caption ? '' : value));
+      void perform({
+        action: 'message',
+        attachmentIds: [attachmentId],
+        ...(text === reviewed.attachment.extractedText
+          ? {}
+          : {
+              attachmentReviews: [{ attachmentId, extractedText: text }],
+            }),
+        clientTurnId: newTurnId(),
+        conversationId: thread.current?.id ?? null,
+        locale: replyLocale(),
+        ...(caption ? { text: caption } : {}),
+        ...(thread.current ? {} : { timeZone: plannerTimeZone() }),
+      });
       return true;
     },
     toggle: (id: string) => {
